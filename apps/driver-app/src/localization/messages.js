@@ -1,0 +1,67 @@
+// Every product string lives here. Identifiers and server-provided records are not translated.
+export const messages = {
+  brand: ['Saheli Safar', 'سہیلی سفر'], captain: ['Driver workspace', 'ڈرائیور کی جگہ'],
+  welcome: ['Welcome back, Captain.', 'خوش آمدید، کیپٹن۔'], welcomeBody: ['Your journey with Saheli starts here.', 'سہیلی کے ساتھ آپ کے سفر کی شروعات یہاں سے ہوتی ہے۔'],
+  login: ['Log in', 'لاگ اِن'], signup: ['Create account', 'اکاؤنٹ بنائیں'], newAccount: ['New to Saheli?', 'سہیلی پر نئی ہیں؟'], hasAccount: ['Already have an account?', 'پہلے سے اکاؤنٹ ہے؟'],
+  email: ['Email address', 'ای میل'], identifier: ['Email or mobile number', 'ای میل یا موبائل نمبر'], password: ['Password', 'پاس ورڈ'], confirmPassword: ['Confirm password', 'پاس ورڈ کی تصدیق'],
+  show: ['Show', 'دکھائیں'], hide: ['Hide', 'چھپائیں'], name: ['Full name', 'مکمل نام'], phone: ['Mobile number', 'موبائل نمبر'],
+  join: ['A better journey starts with you.', 'ایک بہتر سفر آپ سے شروع ہوتا ہے۔'], joinBody: ['Apply to drive scheduled routes for women across Karachi.', 'کراچی میں خواتین کے لیے مقررہ روٹس پر ڈرائیونگ کی درخواست دیں۔'],
+  personal: ['About you', 'آپ کی معلومات'], emailStep: ['Verify your email', 'ای میل کی تصدیق'], documents: ['Identity & licence', 'شناخت اور لائسنس'], vehicle: ['Vehicle details', 'گاڑی کی تفصیلات'], secure: ['Secure your account', 'اکاؤنٹ محفوظ بنائیں'],
+  step: ['Step', 'مرحلہ'], of: ['of', 'از'], back: ['Go back', 'واپس جائیں'], continue: ['Continue', 'جاری رکھیں'], sendCode: ['Send verification code', 'تصدیقی کوڈ بھیجیں'],
+  code: ['Six-digit verification code', 'چھ ہندسوں کا تصدیقی کوڈ'], verify: ['Verify & continue', 'تصدیق کریں اور جاری رکھیں'], inbox: ['A little check. A safer community.', 'ایک چھوٹی جانچ، ایک محفوظ برادری۔'],
+  inboxBody: ['Enter the code sent to your email. Your application stays private.', 'اپنی ای میل پر بھیجا گیا کوڈ درج کریں۔ آپ کی درخواست نجی رہتی ہے۔'], resend: ['Resend code', 'کوڈ دوبارہ بھیجیں'], seconds: ['seconds', 'سیکنڈ'],
+  simulated: ['Development delivery: no email was sent. Use the code from the backend test console.', 'ترقیاتی جانچ: ای میل نہیں بھیجی گئی۔ بیک اینڈ کے ٹیسٹ کنسول کا کوڈ استعمال کریں۔'],
+  sent: ['A new verification code was sent.', 'نیا تصدیقی کوڈ بھیج دیا گیا ہے۔'],
+  identityTitle: ['Confidence, from the first mile.', 'پہلے قدم سے اعتماد۔'], identityBody: ['Provide your CNIC and driving licence for admin review.', 'انتظامیہ کے جائزے کے لیے اپنا شناختی کارڈ اور ڈرائیونگ لائسنس درج کریں۔'],
+  cnic: ['CNIC number', 'شناختی کارڈ نمبر'], license: ['Driving licence number', 'ڈرائیونگ لائسنس نمبر'], private: ['Identity details are used for verification. Your numbers stay masked on your profile.', 'شناختی معلومات تصدیق کے لیے استعمال ہوتی ہیں۔ پروفائل پر آپ کے نمبر چھپے رہتے ہیں۔'],
+  vehicleTitle: ['Your vehicle. Their safe journey.', 'آپ کی گاڑی، ان کا محفوظ سفر۔'], vehicleBody: ['Add the vehicle you are submitting for review.', 'وہ گاڑی درج کریں جسے آپ جائزے کے لیے پیش کر رہی ہیں۔'],
+  type: ['Vehicle type', 'گاڑی کی قسم'], car: ['Car', 'کار'], bike: ['Bike', 'موٹر سائیکل'], rickshaw: ['Rickshaw', 'رکشہ'], make: ['Make', 'کمپنی'], model: ['Model', 'ماڈل'], color: ['Colour', 'رنگ'], year: ['Year', 'سال'], plate: ['Registration plate', 'رجسٹریشن نمبر'],
+  passwordTitle: ['One last step. A new beginning.', 'آخری قدم، ایک نئی شروعات۔'], passwordBody: ['Choose a strong password. Your application will be submitted for admin review.', 'مضبوط پاس ورڈ منتخب کریں۔ آپ کی درخواست انتظامیہ کو جائزے کے لیے بھیجی جائے گی۔'],
+  passwordRules: ['Use 8+ characters with uppercase, lowercase and a number (maximum 72 UTF-8 bytes).', 'کم از کم ۸ حروف، انگریزی کا بڑا اور چھوٹا حرف اور ایک ہندسہ شامل کریں (زیادہ سے زیادہ ۷۲ بائٹس)۔'], submit: ['Submit application', 'درخواست جمع کریں'], summary: ['Application summary', 'درخواست کا خلاصہ'],
+  required: ['This field is required.', 'یہ خانہ پُر کریں۔'], invalidEmail: ['Enter a valid email address.', 'درست ای میل درج کریں۔'], invalidIdentifier: ['Enter a valid email or Pakistani mobile number.', 'درست ای میل یا پاکستانی موبائل نمبر درج کریں۔'],
+  invalidName: ['Enter your full name (2–80 characters).', 'مکمل نام درج کریں (۲ تا ۸۰ حروف)۔'], invalidPhone: ['Enter a Pakistani mobile number beginning with 3, after +92.', '۹۲+ کے بعد ۳ سے شروع ہونے والا پاکستانی موبائل نمبر درج کریں۔'],
+  invalidCnic: ['Enter a valid 13-digit CNIC.', 'درست ۱۳ ہندسوں کا شناختی کارڈ نمبر درج کریں۔'], invalidLicense: ['Use 5–20 English letters, numbers or dashes.', '۵ تا ۲۰ انگریزی حروف، ہندسے یا ڈیش استعمال کریں۔'], mismatch: ['Passwords do not match.', 'پاس ورڈ یکساں نہیں ہیں۔'], invalidVehicle: ['Check this vehicle detail.', 'گاڑی کی یہ معلومات درست کریں۔'],
+  invalidYear: ['Enter a year from 1980 through next year.', '۱۹۸۰ سے اگلے سال تک کا درست سال درج کریں۔'], invalidCode: ['Enter the six-digit code.', 'چھ ہندسوں کا کوڈ درج کریں۔'],
+  error: ['Please check and try again', 'براہِ کرم دوبارہ کوشش کریں'], network: ['Unable to reach the server. Check your connection and try again.', 'سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔'], invalidCredentials: ['Incorrect email, phone or password.', 'ای میل، فون یا پاس ورڈ درست نہیں۔'],
+  duplicate: ['These details are already registered. Check your email, phone, CNIC, licence or vehicle plate.', 'یہ معلومات پہلے سے درج ہیں۔ ای میل، فون، شناختی کارڈ، لائسنس یا گاڑی کا نمبر چیک کریں۔'], rateLimit: ['Too many attempts. Please wait before trying again.', 'بہت زیادہ کوششیں ہو چکی ہیں۔ کچھ دیر بعد دوبارہ کوشش کریں۔'],
+  expired: ['Your session has ended. Please log in again.', 'آپ کا سیشن ختم ہو گیا ہے۔ دوبارہ لاگ اِن کریں۔'], registrationExpired: ['Your registration session expired. Verify your email again.', 'رجسٹریشن کا سیشن ختم ہو گیا ہے۔ ای میل کی دوبارہ تصدیق کریں۔'],
+  serverError: ['The request could not be completed. Check your details and try again.', 'درخواست مکمل نہیں ہو سکی۔ معلومات چیک کر کے دوبارہ کوشش کریں۔'], otpError: ['The code is invalid or expired. Check it or request a new code.', 'کوڈ درست نہیں یا اس کی مدت ختم ہو گئی ہے۔ کوڈ چیک کریں یا نیا کوڈ منگوائیں۔'],
+  home: ['Home', 'ہوم'], trips: ['Trips', 'سفر'], profile: ['Profile', 'پروفائل'], myVehicle: ['Vehicle', 'گاڑی'], greeting: ['A good day to move forward.', 'آگے بڑھنے کے لیے ایک اچھا دن۔'],
+  homeBody: ['Your scheduled journeys, all in one place.', 'آپ کے مقررہ سفر، ایک ہی جگہ۔'], verification: ['Verification status', 'تصدیق کی صورتحال'],
+  pending: ['Pending review', 'جائزے کا انتظار'], approved: ['Approved', 'منظور شدہ'], rejected: ['Rejected', 'مسترد'], unknown: ['Status unavailable', 'صورتحال دستیاب نہیں'],
+  pendingTitle: ['Your next chapter is under review.', 'آپ کے نئے سفر کی درخواست زیرِ جائزہ ہے۔'], pendingBody: ['Our team will review your identity, licence and vehicle. Refresh to see the latest decision.', 'ہماری ٹیم آپ کی شناخت، لائسنس اور گاڑی کا جائزہ لے گی۔ تازہ فیصلہ دیکھنے کے لیے ریفریش کریں۔'],
+  approvedTitle: ['Your application is approved.', 'آپ کی درخواست منظور ہو گئی ہے۔'], approvedBody: ['Your driver application has been approved. Scheduled trip operations will be available in a future release.', 'آپ کی ڈرائیور درخواست منظور ہو گئی ہے۔ مقررہ سفر کی سہولت آئندہ ورژن میں دستیاب ہو گی۔'],
+  rejectedTitle: ['Your application needs attention.', 'آپ کی درخواست پر توجہ درکار ہے۔'], rejectedBody: ['Review the decision below. In-app corrections are not available yet; contact the Saheli Safar team.', 'نیچے دیا گیا فیصلہ دیکھیں۔ ایپ میں ترمیم ابھی دستیاب نہیں؛ سہیلی سفر کی ٹیم سے رابطہ کریں۔'],
+  unknownBody: ['Refresh your profile to confirm the latest verification status.', 'تازہ تصدیقی صورتحال معلوم کرنے کے لیے پروفائل ریفریش کریں۔'], reason: ['Review note', 'جائزے کی وجہ'], reviewed: ['Review date', 'جائزے کی تاریخ'],
+  refresh: ['Refresh status', 'صورتحال ریفریش کریں'], retry: ['Try again', 'دوبارہ کوشش کریں'], logout: ['Log out', 'لاگ آؤٹ'],
+  assigned: ['Assigned trips', 'مقرر کردہ سفر'], noTrips: ['Your next route is ahead.', 'آپ کا اگلا روٹ ابھی باقی ہے۔'], noTripsBody: ['Trip assignments are not connected in this release. No scheduled trips can be retrieved yet.', 'اس ورژن میں سفر کی تفویض منسلک نہیں۔ ابھی مقررہ سفر حاصل نہیں کیے جا سکتے۔'],
+  future: ['Coming in FYP-II', 'ایف وائی پی دوم میں دستیاب ہو گا'], scheduleNote: ['Scheduled routes. Shared journeys.', 'مقررہ روٹس۔ مشترکہ سفر۔'], scheduleBody: ['Saheli Safar connects women through planned, fixed-route travel across Karachi.', 'سہیلی سفر کراچی میں خواتین کو منصوبہ بند، مقررہ روٹس کے سفر سے جوڑتا ہے۔'],
+  quick: ['Your workspace', 'آپ کی سہولتیں'], account: ['Account information', 'اکاؤنٹ کی معلومات'], identity: ['Identity information', 'شناختی معلومات'], active: ['Active', 'فعال'], accountStatus: ['Account status', 'اکاؤنٹ کی صورتحال'],
+  vehicleReview: ['Vehicle information is included in your driver application review. A separate vehicle approval status is not supplied by the current service.', 'گاڑی کی معلومات آپ کی ڈرائیور درخواست کے جائزے میں شامل ہیں۔ موجودہ سروس گاڑی کی الگ تصدیقی صورتحال فراہم نہیں کرتی۔'],
+  noVehicle: ['Vehicle information is not available.', 'گاڑی کی معلومات دستیاب نہیں۔'], readOnly: ['These are your registered details. In-app editing is not available in this release.', 'یہ آپ کی درج شدہ معلومات ہیں۔ اس ورژن میں ایپ کے اندر ترمیم دستیاب نہیں۔'],
+  notProvided: ['Not provided', 'درج نہیں'], notifications: ['Notifications', 'اطلاعات'], history: ['Trip history', 'سفر کی تاریخ'], performance: ['Performance', 'کارکردگی'], qr: ['QR boarding', 'کیو آر سے سوار ہونا'], gps: ['Location sharing', 'مقام کی شراکت'], roster: ['Passenger roster', 'مسافروں کی فہرست'], details: ['Trip details', 'سفر کی تفصیلات'],
+  notificationsBody: ['Driver notifications are not connected yet. Assignment and cancellation alerts are planned for FYP-II.', 'ڈرائیور اطلاعات ابھی منسلک نہیں۔ سفر کی تفویض اور منسوخی کے پیغامات ایف وائی پی دوم میں شامل ہوں گے۔'],
+  historyBody: ['Completed journey records are not available from the current service.', 'موجودہ سروس سے مکمل شدہ سفر کا ریکارڈ دستیاب نہیں۔'], performanceBody: ['Performance summaries need real trip and feedback records. Metrics are not available yet.', 'کارکردگی کے خلاصے کے لیے حقیقی سفر اور رائے کا ریکارڈ درکار ہے۔ اعداد ابھی دستیاب نہیں۔'],
+  qrBody: ['Boarding will require an assigned trip and server-validated ticket. Scanning is unavailable; the camera is not active.', 'سوار ہونے کے لیے مقررہ سفر اور سرور سے تصدیق شدہ ٹکٹ درکار ہو گا۔ اسکین دستیاب نہیں؛ کیمرا بند ہے۔'],
+  gpsBody: ['Location sharing is off. Authorised active trips, consent and the tracking service are required before sharing can begin.', 'مقام کی شراکت بند ہے۔ آغاز کے لیے مجاز جاری سفر، رضامندی اور ٹریکنگ سروس درکار ہیں۔'],
+  rosterBody: ['An authorised trip and confirmed bookings are required. No passenger records are available in this release.', 'مجاز سفر اور تصدیق شدہ بکنگ درکار ہیں۔ اس ورژن میں مسافروں کا ریکارڈ دستیاب نہیں۔'],
+  detailsBody: ['No assigned trip is available. Route, stops, vehicle and trip controls will appear when the trip service is connected.', 'کوئی مقرر کردہ سفر دستیاب نہیں۔ سفر کی سروس منسلک ہونے پر روٹ، اسٹاپ، گاڑی اور کنٹرول دکھائی دیں گے۔'],
+  lifecycle: ['Scheduled → Boarding → In progress → Completed', 'مقررہ → سوار ہونا → سفر جاری → مکمل'], noControls: ['Trip controls are unavailable.', 'سفر کے کنٹرول دستیاب نہیں۔'], off: ['Not sharing', 'شراکت بند ہے'],
+  languageSave: ['Language changed for this session. Your device could not save the preference.', 'اس سیشن کی زبان بدل گئی ہے۔ آلہ ترجیح محفوظ نہیں کر سکا۔'],
+};
+
+export function translate(language, key) {
+  if (!messages[key]) throw new Error(`Missing translation: ${key}`);
+  return messages[key][language === 'ur' ? 1 : 0];
+}
+
+export function errorKey(error, context) {
+  if (!error.status) return 'network';
+  if (error.status === 429) return 'rateLimit';
+  if (error.status === 409) return 'duplicate';
+  if (context === 'login' && error.status === 401) return 'invalidCredentials';
+  if (context === 'otp' && error.status < 500) return 'otpError';
+  if (error.status === 401 || error.status === 403) return context === 'registration' ? 'registrationExpired' : 'expired';
+  if (/already|registered|duplicate/i.test(error.message)) return 'duplicate';
+  return 'serverError';
+}

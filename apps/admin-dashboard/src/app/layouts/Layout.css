@@ -312,10 +312,6 @@
 .topbar-dropdown h2 { padding: 8px 10px 12px; font-size: 14px; font-weight: 650; }
 .topbar-notifications > p,
 .topbar-notifications > div { padding: 12px 10px; color: var(--text-secondary); font-size: 12px; }
-.topbar-notification-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 10px; border-radius: 10px; }
-.topbar-notification-link:hover { background: var(--surface-alt); }
-.topbar-notification-link strong { color: var(--text-primary); font-size: 12px; }
-.topbar-notification-link span span { display: block; margin-top: 4px; color: var(--text-muted); font-size: 11px; }
 .topbar-profile-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; padding: 8px 8px 14px; border-bottom: 1px solid var(--divider); }
 .topbar-profile-summary > div { min-width: 0; }
 .topbar-profile-summary strong { display: block; overflow-wrap: anywhere; font-size: 13px; }

@@ -1,18 +1,8 @@
 
 import nodemailer from "nodemailer";
 
-/**
- * Saheli Safar Email Provider
- *
- * EMAIL_PROVIDER=console  (development only)
- *   Display OTP in local backend terminal. No email is sent.
- *
- * EMAIL_PROVIDER=smtp
- *   Send real emails. Requires:
- *   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM
- *   Gmail: SMTP_HOST=smtp.gmail.com, SMTP_PORT=465,
- *          SMTP_PASS = a Google "App password".
- */
+// EMAIL_PROVIDER=smtp requires SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and EMAIL_FROM.
+// EMAIL_PROVIDER=console prints OTPs locally in development without sending email.
 
 const SUBJECTS = {
   email_verification: "Your Saheli Safar verification code",
@@ -454,12 +444,8 @@ export const createEmailProvider = () => {
     return createSmtpProvider();
   }
 
-  // Never enable the console provider
-  // outside the development environment.
-  if (
-    provider === "console" &&
-    process.env.NODE_ENV === "development"
-  ) {
+  // Console OTP output must remain development-only.
+  if (provider === "console" && process.env.NODE_ENV === "development") {
     return createConsoleProvider();
   }
 

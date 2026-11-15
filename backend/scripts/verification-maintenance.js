@@ -3,8 +3,8 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import { parseArgs } from "node:util";
 import { connectDB } from "../src/config/db.js";
-import PassengerProfile from "../src/modules/passenger/passenger.model.js";
-import { createVerificationService } from "../src/modules/verification/verification.service.js";
+import PassengerProfile from "../src/modules/passenger/models/passenger.model.js";
+import { createVerificationService } from "../src/modules/verification/services/verification.service.js";
 
 async function run() {
   const { values } = parseArgs({ options: { execute: { type: "boolean", default: false }, action: { type: "string" }, "user-id": { type: "string" } } });

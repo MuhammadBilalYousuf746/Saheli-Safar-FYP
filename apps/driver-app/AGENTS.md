@@ -16,10 +16,20 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
 npx expo lint               # lint
-npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
+
+This application uses JavaScript. Validate syntax and imports inline. If a tooling check needs a TypeScript project, use a temporary configuration outside the repository instead of adding TypeScript infrastructure to the app.
+
+## Artifact policy
+
+- Do not create new documentation, reports, tests, test folders, screenshots, galleries, coverage, or build output directories inside the repository.
+- Run existing or archived tests using a dedicated external temporary directory; redirect all generated results and Expo exports outside the repository.
+- Report changed files and validation results in terminal output and chat only. Do not generate report files in the repository.
+- Archive selected existing artifacts under `D:\SaheliSafar-Archive\driver-app`, preserving relative paths and existing archives. Verify every copied file with SHA-256 before removing its original.
+- Preserve the JavaScript feature modules, Sky Drive design, SVG artwork, Urdu localization, authentication, registration and backend integration. Do not modify Passenger, Admin or unrelated backend files.
+- Preserve necessary existing Expo caches. Remove only task-created temporary artifacts after their tools have exited.
 
 Run lint and typecheck before declaring any task done.
 

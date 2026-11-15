@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import mongoose from "mongoose";
 
 import { connectDB } from "../src/config/db.js";
-import User from "../src/modules/auth/user.model.js";
+import User from "../src/modules/auth/models/user.model.js";
 
 const run = async () => {
   const { values } = parseArgs({

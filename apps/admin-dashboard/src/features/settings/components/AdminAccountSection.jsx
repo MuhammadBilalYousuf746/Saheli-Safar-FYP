@@ -6,6 +6,8 @@ import Modal from "../../../shared/components/Modal";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import { useAuth } from "../../../features/auth/context/AuthContext";
 import { useSettingsApi } from "../services/admin.service";
+import { hasFullAdminAccess } from "../../auth/admin-access";
+import { isValidEmail } from "../../../shared/utils/validation";
 
 const AdminAccountSection = () => {
   const api = useSettingsApi();
@@ -31,10 +33,7 @@ const AdminAccountSection = () => {
     setEmailNotice("");
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (
-      normalizedEmail.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-    ) {
+    if (!isValidEmail(normalizedEmail)) {
       setEmailError("Enter a valid email address.");
       return;
     }
@@ -97,7 +96,6 @@ const AdminAccountSection = () => {
       logout();
       navigate("/login", {
         replace: true,
-        state: { accountDeactivated: true },
       });
     } catch (error) {
       setDeleteError(error.message);
@@ -164,7 +162,7 @@ const AdminAccountSection = () => {
           <div>
             <dt>Access level</dt>
             <dd>
-              {admin?.permissions?.includes("manageAdmins") ? (
+              {hasFullAdminAccess(admin) ? (
                 <span className="badge badge-brand">
                   <ShieldCheck size={12} aria-hidden="true" />
                   Full Access

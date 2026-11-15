@@ -103,13 +103,11 @@
 }
 @media (max-width: 700px) {
   .settings-page { gap: 20px; }
-  .settings-header { padding-bottom: 0; }
   .settings-nav-panel { padding: 10px; }
   .settings-content { padding: 22px 18px; }
   .settings-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 6px; }
   .settings-nav-link { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 6px; min-height: 62px; font-size: 11px; text-align: center; }
   .settings-page .btn { min-height: 44px; }
-  .settings-card .card-header { margin-bottom: 22px; }
   .admin-account-details { gap: 18px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-account-danger { gap: 12px; margin-top: 0; }
   .settings-admin-card .card-header { align-items: center; flex-wrap: wrap; }

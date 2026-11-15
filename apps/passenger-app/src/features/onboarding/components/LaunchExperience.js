@@ -28,7 +28,7 @@ function SaheliJourney({ reduced, fontsReady, onComplete }) {
     bus.setValue(0); circle.setValue(0); logo.setValue(0); exit.setValue(1); setLetters(0); setPhase('bus');
     if (reduced) { setLetters(JOURNEY_TAGLINE.length); setPhase('complete'); onComplete(); return; }
     const leave = timing(exit, 0, 180);
-    const reveal = timing(logo, 1, 380), expand = timing(circle, 1, 600), travel = timing(bus, 1, 1000);
+    const reveal = timing(logo, 1, 380), expand = timing(circle, 1, 600), travel = timing(bus, 1, 1330);
     travel.start(({ finished }) => {
       if (!active || !finished) return;
       setPhase('circle');

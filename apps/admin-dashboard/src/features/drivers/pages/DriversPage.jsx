@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../../../features/auth/context/AuthContext";
@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../../shared/components
 import { capitalize, formatDate } from "../../../shared/utils/format";
 import AdminGreeting from "../../../shared/components/AdminGreeting";
 import { hasFullAdminAccess } from "../../auth/admin-access";
+import { withQueryUpdates } from "../../../shared/utils/search-params";
 
 const TABS = [
   { value: "", label: "All" },
@@ -29,37 +30,32 @@ const DriversPage = () => {
 
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const requestSequence = useRef(0);
 
   const load = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     setError("");
     setData(null);
 
     try {
-      setData(
-        await api.listDrivers({
-          verificationStatus,
-          page,
-          limit: PAGE_SIZE,
-        })
-      );
+      const result = await api.listDrivers({
+        verificationStatus,
+        page,
+        limit: PAGE_SIZE,
+      });
+      if (sequence === requestSequence.current) setData(result);
     } catch (err) {
-      setError(err.message);
+      if (sequence === requestSequence.current) setError(err.message);
     }
   }, [api, verificationStatus, page]);
 
   useEffect(() => {
     load();
+    return () => { requestSequence.current += 1; };
   }, [load]);
 
   const updateParams = (updates) => {
-    const next = new URLSearchParams(searchParams);
-
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    });
-
-    setSearchParams(next);
+    setSearchParams(withQueryUpdates(searchParams, updates));
   };
 
   return (

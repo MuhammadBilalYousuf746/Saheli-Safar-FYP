@@ -14,22 +14,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 34%),
-    radial-gradient(ellipse at 92% 84%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 36%),
-    var(--background);
-}
-
-.login-page--login::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  background-image: url("./assets/karachi-digital-map.svg");
-  background-position: center;
-  background-size: cover;
-  content: "";
-  opacity: 0.56;
-  pointer-events: none;
+  background: linear-gradient(135deg, #170D26 0%, #3B1E54 50%, #8252A5 100%);
 }
 
 .login-page--login .login-card {
@@ -54,36 +39,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .login-page--login .login-card { animation: none; }
-}
-
-.login-route-network {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.login-bus-cyan { color: #38aebe; }
-.login-bus-purple { color: #9b75d0; }
-
-.login-bus-trail {
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 3px currentColor);
-  opacity: 0;
-}
-
-.login-route-bus { opacity: 0; }
-.login-bus-body { fill: currentColor; stroke: #ffffff; stroke-width: 0.8; }
-.login-bus-window { fill: #ffffff; fill-opacity: 0.9; }
-.login-bus-roof { fill: #ffffff; fill-opacity: 0.45; }
-.login-bus-wheels { stroke: #655574; stroke-width: 2; stroke-linecap: round; }
-
-@media (max-width: 600px) {
-  .login-route-network > g:nth-child(n + 7) { display: none; }
 }
 
 .login-page--login .login-card {
@@ -162,16 +117,6 @@
   text-align: left;
 }
 
-.login-hint {
-  margin-top: 20px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.auth-card {
-  max-width: 440px;
-}
-
 .auth-card > .muted {
   margin-top: 8px;
   line-height: 1.65;
@@ -208,6 +153,35 @@
 .login-success {
   margin: 20px auto 0;
   text-align: left;
+}
+
+.login-page--login .field input[aria-invalid="true"] {
+  border-color: #DC3545;
+}
+
+.login-page--login .field input[aria-invalid="true"]:focus {
+  border-color: #DC3545;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+}
+
+.login-field-error,
+.login-request-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.login-field-error {
+  color: #DC3545;
+}
+
+.login-field-error > svg,
+.login-request-error > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .password-control input {

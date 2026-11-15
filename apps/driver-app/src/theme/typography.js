@@ -1,14 +1,14 @@
 export const typography = {
   // Font families
   fontFamily: {
-    regular: "Inter_400Regular",
-    medium: "Inter_500Medium",
-    semibold: "Inter_600SemiBold",
-    bold: "Inter_700Bold",
+    regular: "DM_Sans",
+    medium: "DM_Sans",
+    semibold: "DM_Sans_Bold",
+    bold: "DM_Sans_Bold",
 
     // Headings use Space Grotesk (passenger app uses Playfair Display).
-    display: "SpaceGrotesk_600SemiBold",
-    displayBold: "SpaceGrotesk_700Bold",
+    display: "Jakarta",
+    displayBold: "Jakarta",
   },
 
   fontSize: {

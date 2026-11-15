@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -37,11 +38,21 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(readToken);
   const [admin, setAdmin] = useState(null);
   const [isRestoring, setIsRestoring] = useState(Boolean(readToken()));
+  const [restoreError, setRestoreError] = useState("");
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const sessionGeneration = useRef(0);
+  const retryRestore = useCallback(() => {
+    setRestoreError("");
+    setIsRestoring(true);
+    setRestoreAttempt((attempt) => attempt + 1);
+  }, []);
   const [isExplicitLogout, setIsExplicitLogout] = useState(false);
   const [loginWelcome, setLoginWelcome] = useState(null);
   const consumeLoginWelcome = useCallback(() => setLoginWelcome(null), []);
 
   const logout = useCallback(({ explicit = false } = {}) => {
+    sessionGeneration.current += 1;
+    setRestoreError("");
     setIsExplicitLogout(explicit);
     setLoginWelcome(null);
     writeToken(null);
@@ -54,10 +65,14 @@ export const AuthProvider = ({ children }) => {
   // Authenticated request. Expired or revoked sessions log out.
   const request = useCallback(
     async (endpoint, options = {}) => {
+      const generation = sessionGeneration.current;
       try {
         return await apiRequest(endpoint, { ...options, token });
       } catch (error) {
-        if (error.status === 401) {
+        const invalidSession =
+          (error.status === 401 && error.code !== "PASSWORD_CONFIRMATION_FAILED") ||
+          error.code === "SESSION_INVALID";
+        if (generation === sessionGeneration.current && invalidSession) {
           logout();
         }
 
@@ -73,6 +88,8 @@ export const AuthProvider = ({ children }) => {
       body: { email, password },
     });
 
+    sessionGeneration.current += 1;
+    setRestoreError("");
     writeToken(data.accessToken);
     setToken(data.accessToken);
     setAdmin(data.user);
@@ -87,28 +104,38 @@ export const AuthProvider = ({ children }) => {
     }
 
     let cancelled = false;
+    const generation = sessionGeneration.current;
+    setIsRestoring(true);
+    setRestoreError("");
 
     apiRequest("/admin/profile/me", { token })
       .then((data) => {
-        if (!cancelled) setAdmin(data.user);
+        if (!cancelled && generation === sessionGeneration.current) setAdmin(data.user);
       })
-      .catch(() => {
-        if (!cancelled) logout();
+      .catch((error) => {
+        if (cancelled || generation !== sessionGeneration.current) return;
+        if (error.status === 401 || error.status === 403) {
+          logout();
+        } else {
+          setRestoreError("Unable to restore your session. Check your connection and try again.");
+        }
       })
       .finally(() => {
-        if (!cancelled) setIsRestoring(false);
+        if (!cancelled && generation === sessionGeneration.current) setIsRestoring(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [token, admin, logout]);
+  }, [token, admin, logout, restoreAttempt]);
 
   const value = useMemo(
     () => ({
       admin,
       isAuthenticated: Boolean(token && admin),
       isRestoring,
+      restoreError,
+      retryRestore,
       isExplicitLogout,
       completeLogout,
       loginWelcome,
@@ -117,7 +144,7 @@ export const AuthProvider = ({ children }) => {
       logout,
       request,
     }),
-    [admin, token, isRestoring, isExplicitLogout, completeLogout, loginWelcome, consumeLoginWelcome, login, logout, request]
+    [admin, token, isRestoring, restoreError, retryRestore, isExplicitLogout, completeLogout, loginWelcome, consumeLoginWelcome, login, logout, request]
   );
 
   return (

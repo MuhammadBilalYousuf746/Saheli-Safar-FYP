@@ -91,6 +91,7 @@ export const getDriverSession = async () => {
     typeof session?.accessToken === "string" &&
     session.accessToken.length > 0 &&
     session.user?.role === "driver" &&
+    session.user?.status === "active" &&
     typeof session.expiresAt === "number" &&
     Date.now() < session.expiresAt;
 

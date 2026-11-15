@@ -33,7 +33,7 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   // MongoDB duplicate key errors.
-  if (err.code === 11000) {
+  if (err?.code === 11000) {
     return res.status(409).json({
       success: false,
       message: "This information is already registered.",
@@ -41,7 +41,7 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   // Mongoose document validation errors.
-  if (err.name === "ValidationError") {
+  if (err?.name === "ValidationError") {
     return res.status(400).json({
       success: false,
       message: "Invalid database field values.",
@@ -49,7 +49,7 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   // Mongoose invalid ObjectId errors.
-  if (err.name === "CastError") {
+  if (err?.name === "CastError") {
     return res.status(400).json({
       success: false,
       message: "Invalid resource identifier.",
@@ -58,7 +58,7 @@ export const errorHandler = (err, req, res, next) => {
 
   // Expected application errors.
   const statusCode =
-    Number.isInteger(err.statusCode) &&
+    Number.isInteger(err?.statusCode) &&
     ((err.statusCode >= 400 && err.statusCode < 500) ||
       (isApplicationError(err) && [502, 503].includes(err.statusCode)))
       ? err.statusCode
@@ -70,6 +70,9 @@ export const errorHandler = (err, req, res, next) => {
 
   return res.status(statusCode).json({
     success: false,
+    ...(isApplicationError(err) && err.code === "PASSWORD_CONFIRMATION_FAILED"
+      ? { code: err.code }
+      : {}),
     message:
       statusCode === 500
         ? "Internal server error."

@@ -1,9 +1,9 @@
 
-import User from "./user.model.js";
+import User from "./models/user.model.js";
 import {
   verifyAccessToken,
   verifyOnboardingToken,
-} from "./token.service.js";
+} from "./services/token.service.js";
 
 // Read "Authorization: Bearer <token>".
 const getBearerToken = (req) => {
@@ -106,6 +106,7 @@ export const requireAuth = (...roles) => async (req, res, next) => {
     if (roles.length > 0 && !roles.includes(payload.role)) {
       return res.status(403).json({
         success: false,
+        code: "SESSION_INVALID",
         message: "You do not have permission to access this resource.",
       });
     }
@@ -126,6 +127,7 @@ export const requireAuth = (...roles) => async (req, res, next) => {
     if (user.role !== payload.role || user.status !== "active") {
       return res.status(403).json({
         success: false,
+        code: "SESSION_INVALID",
         message: "Your account is not active.",
       });
     }

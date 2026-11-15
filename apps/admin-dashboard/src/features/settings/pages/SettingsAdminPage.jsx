@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   MoreVertical,
@@ -12,11 +12,14 @@ import {
 import { createPortal } from "react-dom";
 
 import Modal from "../../../shared/components/Modal";
+import Pagination from "../../../shared/components/Pagination";
 import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/States";
 import StatusBadge from "../../../shared/components/StatusBadge";
 import { useAuth } from "../../../features/auth/context/AuthContext";
 import { useSettingsApi } from "../services/admin.service";
 import { formatDate } from "../../../shared/utils/format";
+import { hasFullAdminAccess } from "../../auth/admin-access";
+import { isValidEmail } from "../../../shared/utils/validation";
 
 const EMPTY_FORM = {
   fullName: "",
@@ -25,6 +28,8 @@ const EMPTY_FORM = {
   confirmPassword: "",
   accessLevel: "standard",
 };
+
+const PAGE_SIZE = 20;
 
 const validateAdminForm = ({
   fullName,
@@ -44,10 +49,7 @@ const validateAdminForm = ({
     return "Full name must not exceed 80 characters.";
   }
 
-  if (
-    normalizedEmail.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-  ) {
+  if (!isValidEmail(normalizedEmail)) {
     return "Enter a valid email address.";
   }
 
@@ -77,11 +79,13 @@ const validateAdminForm = ({
 const SettingsAdminPage = () => {
   const api = useSettingsApi();
   const { admin } = useAuth();
-  const canManageAdmins = Array.isArray(admin?.permissions)
-    ? admin.permissions.includes("manageAdmins")
-    : false;
+  const canManageAdmins = hasFullAdminAccess(admin);
 
   const [admins, setAdmins] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const pageRef = useRef(page);
+  pageRef.current = page;
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -104,26 +108,43 @@ const SettingsAdminPage = () => {
   });
   const [deleteError, setDeleteError] = useState("");
   const [isDeletingAdmin, setIsDeletingAdmin] = useState(false);
+  const requestSequence = useRef(0);
+  const mounted = useRef(false);
 
-  const loadAdmins = useCallback(async () => {
-    if (!canManageAdmins) return;
+  const loadAdmins = useCallback(async (failurePrefix = "") => {
+    if (!canManageAdmins || !mounted.current) return;
+    const sequence = ++requestSequence.current;
 
     setError("");
     setAdmins(null);
+    setPagination(null);
 
     try {
-      const result = await api.listAdmins({ page: 1, limit: 100 });
+      const requestedPage = pageRef.current;
+      const result = await api.listAdmins({ page: requestedPage, limit: PAGE_SIZE });
+      if (sequence !== requestSequence.current) return;
+      const lastPage = Math.max(1, result.pagination.totalPages);
+      if (requestedPage > lastPage) {
+        setPage(lastPage);
+        return;
+      }
       setAdmins(result.admins);
+      setPagination(result.pagination);
     } catch (err) {
-      setError(err.message);
+      if (sequence === requestSequence.current) setError(`${typeof failurePrefix === "string" ? failurePrefix : ""}${err.message}`);
     }
   }, [api, canManageAdmins]);
 
   useEffect(() => {
+    mounted.current = true;
     if (canManageAdmins) {
       loadAdmins();
     }
-  }, [canManageAdmins, loadAdmins]);
+    return () => {
+      mounted.current = false;
+      requestSequence.current += 1;
+    };
+  }, [canManageAdmins, loadAdmins, page]);
 
   useEffect(() => {
     if (!actionMenu) return;
@@ -194,18 +215,20 @@ const SettingsAdminPage = () => {
       };
 
       const result = await api.createAdmin(payload);
+      if (!mounted.current) return;
 
-      setAdmins((current) => [
-        { ...result.admin, accessLevel: result.admin.accessLevel || payload.accessLevel },
-        ...(current || []),
-      ]);
       setSuccess(result.message || "Admin account created successfully.");
       setForm(EMPTY_FORM);
       setIsModalOpen(false);
+      if (pageRef.current !== 1) {
+        setPage(1);
+      } else {
+        await loadAdmins("Admin was created, but the admin list could not be refreshed: ");
+      }
     } catch (err) {
-      setFormError(err.message);
+      if (mounted.current) setFormError(err.message);
     } finally {
-      setIsSubmitting(false);
+      if (mounted.current) setIsSubmitting(false);
     }
   };
 
@@ -236,8 +259,9 @@ const SettingsAdminPage = () => {
         accessAdmin.id,
         selectedAccessLevel
       );
+      if (!mounted.current) return;
       setAdmins((current) =>
-        current.map((item) =>
+        (current || []).map((item) =>
           item.id === result.admin.id ? result.admin : item
         )
       );
@@ -247,18 +271,11 @@ const SettingsAdminPage = () => {
         }.`
       );
       setAccessAdmin(null);
-      try {
-        const refreshed = await api.listAdmins({ page: 1, limit: 100 });
-        setAdmins(refreshed.admins);
-      } catch (refreshError) {
-        setError(
-          `Access was updated, but the admin list could not be refreshed: ${refreshError.message}`
-        );
-      }
+      await loadAdmins("Access was updated, but the admin list could not be refreshed: ");
     } catch (err) {
-      setAccessError(err.message);
+      if (mounted.current) setAccessError(err.message);
     } finally {
-      setIsChangingAccess(false);
+      if (mounted.current) setIsChangingAccess(false);
     }
   };
 
@@ -281,10 +298,7 @@ const SettingsAdminPage = () => {
     setEmailError("");
 
     const normalizedEmail = emailForm.email.trim().toLowerCase();
-    if (
-      normalizedEmail.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-    ) {
+    if (!isValidEmail(normalizedEmail)) {
       setEmailError("Enter a valid email address.");
       return;
     }
@@ -299,22 +313,16 @@ const SettingsAdminPage = () => {
         email: normalizedEmail,
         password: emailForm.password,
       });
+      if (!mounted.current) return;
       setSuccess(result.message || "Verification link sent to the new email.");
       setEmailAdmin(null);
       setEmailForm({ email: "", password: "" });
       setActionMenu(null);
-      try {
-        const refreshed = await api.listAdmins({ page: 1, limit: 100 });
-        setAdmins(refreshed.admins);
-      } catch (refreshError) {
-        setError(
-          `Verification was requested, but the admin list could not be refreshed: ${refreshError.message}`
-        );
-      }
+      await loadAdmins("Verification was requested, but the admin list could not be refreshed: ");
     } catch (err) {
-      setEmailError(err.message);
+      if (mounted.current) setEmailError(err.message);
     } finally {
-      setIsUpdatingEmail(false);
+      if (mounted.current) setIsUpdatingEmail(false);
     }
   };
 
@@ -351,6 +359,7 @@ const SettingsAdminPage = () => {
         password: deleteForm.password,
         confirmation: deleteForm.confirmation,
       });
+      if (!mounted.current) return;
       setAdmins((current) =>
         (current || []).map((item) =>
           item.id === deleteAdmin.id
@@ -361,18 +370,11 @@ const SettingsAdminPage = () => {
       setSuccess(result.message || "Admin account deactivated.");
       setDeleteAdmin(null);
       setDeleteForm({ password: "", confirmation: "" });
-      try {
-        const refreshed = await api.listAdmins({ page: 1, limit: 100 });
-        setAdmins(refreshed.admins);
-      } catch (refreshError) {
-        setError(
-          `Admin was deactivated, but the table could not be refreshed: ${refreshError.message}`
-        );
-      }
+      await loadAdmins("Admin was deactivated, but the table could not be refreshed: ");
     } catch (err) {
-      setDeleteError(err.message);
+      if (mounted.current) setDeleteError(err.message);
     } finally {
-      setIsDeletingAdmin(false);
+      if (mounted.current) setIsDeletingAdmin(false);
     }
   };
 
@@ -396,7 +398,7 @@ const SettingsAdminPage = () => {
         <div className="card-header">
           <div>
             <h2 className="card-title">Admin Management</h2>
-            {admins && <p className="settings-admin-count">{admins.length} {admins.length === 1 ? "administrator" : "administrators"} listed</p>}
+        {admins && <p className="settings-admin-count">{pagination.total} {pagination.total === 1 ? "administrator" : "administrators"} listed</p>}
           </div>
 
           <button
@@ -417,7 +419,7 @@ const SettingsAdminPage = () => {
         )}
 
         {error ? (
-          <ErrorState message={error} onRetry={loadAdmins} />
+          <ErrorState message={error} onRetry={() => loadAdmins()} />
         ) : !admins ? (
           <LoadingState label="Loading admin accounts…" />
         ) : admins.length === 0 ? (
@@ -545,6 +547,13 @@ const SettingsAdminPage = () => {
               </tbody>
             </table>
           </div>
+        )}
+        {admins && !error && (
+          <Pagination pagination={pagination} onPageChange={(next) => {
+            requestSequence.current += 1;
+            setActionMenu(null);
+            setPage(next);
+          }} />
         )}
       </section>
 

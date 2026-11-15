@@ -35,10 +35,13 @@ export const apiRequest = async (
   { method = "GET", body, token } = {}
 ) => {
   let response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
+      signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -50,6 +53,8 @@ export const apiRequest = async (
       "Unable to connect to Saheli Safar server. Check your network connection."
     );
   }
+
+  finally { clearTimeout(timeout); }
 
   const data = await response.json().catch(() => ({}));
 

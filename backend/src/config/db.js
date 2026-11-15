@@ -5,12 +5,8 @@ import mongoose from "mongoose";
 const LOOPBACK_DNS = ["127.0.0.1", "::1"];
 const FALLBACK_DNS = ["8.8.8.8", "1.1.1.1"];
 
-// mongodb+srv:// URIs need a DNS SRV lookup.
-// On some Windows networks the router only offers an IPv6
-// link-local DNS server (fe80::...), which Node cannot use,
-// so Node falls back to 127.0.0.1 and the lookup fails with
-// "querySrv ECONNREFUSED". Use public DNS in that case.
-// Override with DNS_SERVERS=8.8.8.8,1.1.1.1 in .env
+// Use DNS_SERVERS when set; otherwise fall back to public DNS for
+// SRV lookups when the system resolver list contains only loopback addresses.
 const configureDNS = () => {
   const customServers = process.env.DNS_SERVERS?.split(",")
     .map((server) => server.trim())
@@ -46,11 +42,9 @@ export const connectDB = async () => {
       dbName: "saheli_safar",
     });
 
-    console.log(
-      `✅ MongoDB : Connected (${mongoose.connection.name})`
-    );
+    console.log(`MongoDB of Bilal & Ramiq : Connected ✅ (${mongoose.connection.name})`);
   } catch (error) {
-    console.error("❌ MongoDB :", error.message);
+    console.error("MongoDB of Bilal & Ramiq : not Connected ❌", error.message);
     throw error;
   }
 };

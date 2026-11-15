@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../../shared/api/api";
 
@@ -8,6 +8,8 @@ const readToken = () =>
   new URLSearchParams(window.location.search).get("token") || "";
 
 const VerifyAdminEmailPage = () => {
+  const [token] = useState(readToken);
+  const verificationRequest = useRef(null);
   const [result, setResult] = useState({
     loading: true,
     message: "",
@@ -15,7 +17,6 @@ const VerifyAdminEmailPage = () => {
   });
 
   useEffect(() => {
-    const token = readToken();
     window.history.replaceState(
       window.history.state,
       "",
@@ -32,10 +33,14 @@ const VerifyAdminEmailPage = () => {
     }
 
     let cancelled = false;
-    apiRequest("/admin/auth/verify-email-change", {
-      method: "POST",
-      body: { token },
-    })
+    // Reuse the same request when Strict Mode replays this effect.
+    if (!verificationRequest.current) {
+      verificationRequest.current = apiRequest("/admin/auth/verify-email-change", {
+        method: "POST",
+        body: { token },
+      });
+    }
+    verificationRequest.current
       .then((response) => {
         if (!cancelled) {
           setResult({
@@ -58,7 +63,7 @@ const VerifyAdminEmailPage = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [token]);
 
   return (
     <div className="login-page">

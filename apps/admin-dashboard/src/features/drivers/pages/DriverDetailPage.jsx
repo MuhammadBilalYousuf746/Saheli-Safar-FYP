@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, X } from "lucide-react";
 
@@ -36,21 +36,30 @@ const DriverDetailPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
+  const requestSequence = useRef(0);
 
   const load = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     setError("");
     setDriver(null);
 
     try {
       const data = await api.getDriver(userId);
-      setDriver(data.driver);
+      if (sequence === requestSequence.current) setDriver(data.driver);
     } catch (err) {
-      setError(err.message);
+      if (sequence === requestSequence.current) setError(err.message);
     }
   }, [api, userId]);
 
   useEffect(() => {
+    // A different driver must not inherit a pending decision or its UI state.
+    setDecision(null);
+    setReason("");
+    setIsSaving(false);
+    setActionError("");
+    setNotice("");
     load();
+    return () => { requestSequence.current += 1; };
   }, [load]);
 
   const closeDecision = () => {
@@ -61,6 +70,7 @@ const DriverDetailPage = () => {
   };
 
   const submitDecision = async () => {
+    const sequence = requestSequence.current;
     setIsSaving(true);
     setActionError("");
 
@@ -70,14 +80,16 @@ const DriverDetailPage = () => {
         reason: decision === "rejected" ? reason.trim() : undefined,
       });
 
+      if (sequence !== requestSequence.current) return;
+
       setDriver(data.driver);
       setNotice(data.message);
       setDecision(null);
       setReason("");
     } catch (err) {
-      setActionError(err.message);
+      if (sequence === requestSequence.current) setActionError(err.message);
     } finally {
-      setIsSaving(false);
+      if (sequence === requestSequence.current) setIsSaving(false);
     }
   };
 
@@ -100,6 +112,7 @@ const DriverDetailPage = () => {
   }
 
   const { vehicle } = driver;
+  const driverSequence = requestSequence.current;
   const isRejecting = decision === "rejected";
 
   return (
@@ -213,9 +226,12 @@ const DriverDetailPage = () => {
           </p>
           <UserStatusActions
             user={{ ...driver, role: "driver" }}
-            onUpdated={(user) =>
-              setDriver((current) => ({ ...current, status: user.status }))
-            }
+            onUpdated={(user) => {
+              if (driverSequence !== requestSequence.current) return;
+              setDriver((current) =>
+                current?.id === user.id ? { ...current, status: user.status } : current
+              );
+            }}
           />
         </section>
       </div>

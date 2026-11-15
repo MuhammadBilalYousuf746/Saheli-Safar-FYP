@@ -5,10 +5,10 @@ import mongoose from "mongoose";
 import { z } from "zod";
 
 import { connectDB } from "../src/config/db.js";
-import { hashPassword } from "../src/modules/auth/auth.service.js";
-import User from "../src/modules/auth/user.model.js";
-import PasswordResetToken from "../src/modules/auth/password-reset-token.model.js";
-import { emailSchema, passwordSchema } from "../src/modules/auth/auth.validation.js";
+import { hashPassword } from "../src/modules/auth/services/auth.service.js";
+import User from "../src/modules/auth/models/user.model.js";
+import PasswordResetToken from "../src/modules/auth/models/password-reset-token.model.js";
+import { emailSchema, passwordSchema } from "../src/modules/auth/validators/auth.validation.js";
 import { readSecret } from "./read-secret.js";
 
 const run = async () => {

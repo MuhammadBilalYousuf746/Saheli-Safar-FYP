@@ -17,13 +17,11 @@ const ForgotPasswordPage = () => {
     setIsSubmitting(true);
 
     try {
-      const result = await requestPasswordReset(email.trim());
+      await requestPasswordReset(email.trim());
       setIsSubmitted(true);
       setError("");
-      return result;
     } catch (requestError) {
       setError(requestError.message);
-      return null;
     } finally {
       setIsSubmitting(false);
     }

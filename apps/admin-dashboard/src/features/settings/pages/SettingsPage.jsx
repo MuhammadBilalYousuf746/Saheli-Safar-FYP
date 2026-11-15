@@ -2,14 +2,13 @@
 import { ShieldCheck, UserRound, UsersRound } from "lucide-react";
 
 import { useAuth } from "../../../features/auth/context/AuthContext";
+import { hasFullAdminAccess } from "../../auth/admin-access";
 
 const SettingsPage = () => {
   const { admin } = useAuth();
   const location = useLocation();
 
-  const canManageAdmins = Array.isArray(admin?.permissions)
-    ? admin.permissions.includes("manageAdmins")
-    : false;
+  const canManageAdmins = hasFullAdminAccess(admin);
 
   const navItems = [
     { to: "/settings/account", label: "My Account", icon: UserRound },

@@ -5,12 +5,12 @@ import mongoose from "mongoose";
 import { z } from "zod";
 
 import { connectDB } from "../src/config/db.js";
-import { provisionFirstAdmin } from "../src/modules/admin/admin.service.js";
+import { provisionFirstAdmin } from "../src/modules/admin/services/admin.service.js";
 import {
   emailSchema,
   fullNameSchema,
   passwordSchema,
-} from "../src/modules/auth/auth.validation.js";
+} from "../src/modules/auth/validators/auth.validation.js";
 import { readSecret } from "./read-secret.js";
 
 const bootstrapSchema = z.object({

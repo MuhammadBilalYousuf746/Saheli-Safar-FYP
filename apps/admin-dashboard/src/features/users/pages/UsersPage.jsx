@@ -9,6 +9,7 @@ import StatusBadge from "../../../shared/components/StatusBadge";
 import UserStatusActions from "../components/UserStatusActions";
 import { EmptyState, ErrorState, LoadingState } from "../../../shared/components/States";
 import { formatDate, formatDateTime, formatPhone } from "../../../shared/utils/format";
+import { withQueryUpdates } from "../../../shared/utils/search-params";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -54,14 +55,7 @@ const UsersPage = () => {
   }, [load, isDriverDirectory]);
 
   const updateParams = (updates) => {
-    const next = new URLSearchParams(searchParams);
-
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    });
-
-    setSearchParams(next);
+    setSearchParams(withQueryUpdates(searchParams, updates));
   };
 
   // Update one row after a status change, without reloading the list.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAdminListApi } from "../../../shared/services/admin-list.service";
@@ -14,41 +14,42 @@ const OverviewPage = () => {
   const [stats, setStats] = useState(null);
   const [recentPending, setRecentPending] = useState([]);
   const [error, setError] = useState("");
+  const requestSequence = useRef(0);
 
   const load = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     setError("");
     setStats(null);
 
     try {
       const data = await api.getOverview();
+      if (sequence !== requestSequence.current) return;
       setStats(data.stats);
       setRecentPending(data.recentPending);
     } catch (err) {
-      setError(err.message);
+      if (sequence === requestSequence.current) setError(err.message);
     }
   }, [api]);
 
   useEffect(() => {
     load();
+    return () => { requestSequence.current += 1; };
   }, [load]);
 
   const metrics = stats && [
     {
       label: "Passengers",
       value: stats.passengers,
-      tone: "info",
       to: "/users?role=passenger",
     },
     {
       label: "Drivers",
       value: stats.drivers,
-      tone: "brand",
       to: "/users?role=driver",
     },
     {
       label: "Pending verifications",
       value: stats.pending,
-      tone: "warning",
       to: "/drivers?verificationStatus=pending",
     },
     {

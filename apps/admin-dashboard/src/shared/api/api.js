@@ -20,7 +20,17 @@ export const apiRequest = async (
   endpoint,
   { method = "GET", body, token, query, responseType = "json" } = {}
 ) => {
-  if (endpoint.startsWith("/admin/passenger-verifications") && import.meta.env.PROD && !API_BASE_URL.startsWith("https://")) throw new Error("A secure HTTPS API connection is required for identity review.");
+  if (import.meta.env.PROD) {
+    let secure = false;
+    try {
+      secure = new URL(API_BASE_URL).protocol === "https:";
+    } catch {
+      // Invalid configuration must fail before sending credentials or documents.
+    }
+    if (!secure) {
+      throw new Error("A secure HTTPS API connection is required in production. Configure VITE_API_BASE_URL.");
+    }
+  }
   let response;
 
   try {
@@ -53,6 +63,7 @@ export const apiRequest = async (
     );
 
     error.status = response.status;
+    error.code = data.code;
     error.details = data.errors;
 
     throw error;
@@ -60,5 +71,3 @@ export const apiRequest = async (
 
   return data;
 };
-
-export { API_BASE_URL };

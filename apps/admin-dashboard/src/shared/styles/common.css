@@ -67,8 +67,7 @@
 
 .btn:focus-visible,
 .tab:focus-visible,
-.nav-link:focus-visible,
-.stat-card:focus-visible {
+.nav-link:focus-visible {
   outline: 2px solid var(--orchid);
   outline-offset: 2px;
 }
