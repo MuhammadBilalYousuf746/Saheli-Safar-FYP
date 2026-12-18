@@ -33,7 +33,7 @@ const API_BASE_URL = resolveApiBaseUrl();
 
 let authBridge;
 export const setAuthenticationBridge = bridge => { authBridge = bridge; };
-
+ 
 // Shared API request function for the Passenger App.
 export const apiRequest = async (
   endpoint,
@@ -80,6 +80,7 @@ export const apiRequest = async (
         authBridge?.reject(identity, data.message);
       }
       error.details = data.errors;
+      if (typeof data.code === "string") error.code = data.code;
 
       throw error;
     }

@@ -29,6 +29,7 @@ import ProfileArtwork from "../components/profile/ProfileArtwork";
 import FormField from "../components/profile/FormField";
 
 import styles from "../styles/completeProfile.styles";
+import { validateNewPassword, validatePasswordConfirmation } from "../validation";
 
 // Real backend API
 import {
@@ -38,7 +39,7 @@ import {
 export default function CompleteProfileScreen() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { feedback, validation, error: reportError, success: reportSuccess, clearFeedback } = useFeedback();
+  const { feedback, error: reportError, success: reportSuccess, clearFeedback } = useFeedback();
   const { registration, setRegistration } = useRegistrationFlow();
   const { height } = useWindowDimensions();
   const compact = height < 760;
@@ -104,23 +105,11 @@ export default function CompleteProfileScreen() {
   }, []);
 
   // Form validation
-  const passwordError =
-    password.length < 8 ||
-    !/[A-Z]/.test(password) ||
-    !/[a-z]/.test(password) ||
-    !/\d/.test(password)
-      ? "Use 8+ characters, uppercase, lowercase and a number."
-      : "";
+  // Errors show under each field after the first press, and update as the user types.
+  const passwordError = validateNewPassword(password);
+  const confirmError = validatePasswordConfirmation(password, confirmPassword);
 
-  const confirmError =
-    confirmPassword !== password
-      ? "Passwords do not match."
-      : "";
-
-  const canSubmit =
-    !passwordError &&
-    !confirmError &&
-    !!confirmPassword;
+  const canSubmit = !passwordError && !confirmError;
 
   // ==========================================
   // REAL BACKEND ACCOUNT CREATION
@@ -132,10 +121,8 @@ export default function CompleteProfileScreen() {
     setSubmitted(true);
     Keyboard.dismiss();
 
-    if (!canSubmit) {
-      validation("Please create a valid password and confirm it.");
-      return;
-    }
+    // The field errors are shown under each field.
+    if (!canSubmit) return;
 
     if (!onboardingToken) {
       reportError("Verification Required", "Please go back and verify your email address before creating your account.");
@@ -342,14 +329,14 @@ export default function CompleteProfileScreen() {
                 disabled={isSubmitting}
                 style={({ pressed }) => [
                   styles.createButton,
-                  !canSubmit && styles.createButtonInactive,
-                  pressed && styles.createButtonPressed,
+                  isSubmitting && styles.createButtonInactive,
+                  pressed && !isSubmitting && styles.createButtonPressed,
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel="Create account"
                 accessibilityState={{ busy: isSubmitting }}
               >
-                <Text style={[styles.createButtonText, (!canSubmit || isSubmitting) && { color: colors.textMuted }]}>
+                <Text style={[styles.createButtonText, isSubmitting && { color: colors.textMuted }]}>
                   Create My Account
                 </Text>
 

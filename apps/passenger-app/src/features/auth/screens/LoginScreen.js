@@ -27,6 +27,7 @@ import LoginBackground from "../components/login/LoginBackground";
 import LoginArtwork from "../components/login/LoginArtwork";
 
 import styles from "../styles/login.styles";
+import { validateLoginIdentifier } from "../validation";
 
 // Real Passenger Login API
 import { useAuthSession } from "../context/AuthSessionContext";
@@ -54,6 +55,9 @@ export default function LoginScreen() {
 
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [loginError, setLoginError] = useState("");
+    // SRS 4.2 Alternate Flow B: guide users with an unfinished registration.
+    const [registrationIncomplete, setRegistrationIncomplete] = useState(false);
+    const [submitted, setSubmitted] = useState(false);
     const loginInProgress = useRef(false);
 
     const fade = useRef(new Animated.Value(0)).current;
@@ -122,7 +126,20 @@ export default function LoginScreen() {
         : null;
 
     const isValidIdentifier = Boolean(loginEmail || loginPhone);
-    const canLogin = isValidIdentifier && password.length > 0;
+
+    // Field errors show under each field after the first press of Log In,
+    // and update as the user types.
+    const identifierError = validateLoginIdentifier(identifier);
+    const passwordError = password ? "" : "Please enter your password.";
+    const canLogin = !identifierError && !passwordError;
+
+    // Server errors: wrong credentials go under the password field and
+    // account problems (pending, suspended) under the email/mobile field.
+    const [serverIdentifierError, setServerIdentifierError] = useState("");
+    const [serverPasswordError, setServerPasswordError] = useState("");
+
+    const shownIdentifierError = (submitted && identifierError) || serverIdentifierError;
+    const shownPasswordError = (submitted && passwordError) || serverPasswordError;
 
     // ==========================================
     // REAL PASSENGER LOGIN + SECURE SESSION
@@ -132,11 +149,12 @@ export default function LoginScreen() {
 
         Keyboard.dismiss();
         setLoginError("");
+        setServerIdentifierError("");
+        setServerPasswordError("");
+        setRegistrationIncomplete(false);
+        setSubmitted(true);
 
-        if (!canLogin) {
-            setLoginError("Enter your email address or mobile number, and your password.");
-            return;
-        }
+        if (!canLogin) return;
 
         try {
             loginInProgress.current = true;
@@ -146,8 +164,19 @@ export default function LoginScreen() {
             if (accepted) setPassword("");
         } catch (error) {
             const message = safeFeedbackMessage(error.message, "Unable to log in. Please try again.");
-            setLoginError(message);
-            notifications.notify({ type: "error", title: "Unable to Sign In", message });
+            setRegistrationIncomplete(error.code === "REGISTRATION_INCOMPLETE");
+
+            if (error.status === 401) {
+                setServerPasswordError(message);
+            } else if (error.status === 403) {
+                setServerIdentifierError(message);
+            } else if (error.status === 400 && /email|phone|mobile/i.test(message)) {
+                setServerIdentifierError(message);
+            } else {
+                // Network, rate limit or server problems are not about one field.
+                setLoginError(message);
+                notifications.notify({ type: "error", title: "Unable to Sign In", message });
+            }
         } finally {
             loginInProgress.current = false;
             setIsLoggingIn(false);
@@ -257,11 +286,16 @@ export default function LoginScreen() {
                                     style={[
                                         styles.inputWrap,
                                         phoneFocused && styles.inputFocused,
+                                        !!shownIdentifierError && styles.inputError,
                                     ]}
                                 >
                                     <TextInput keyboardAppearance="dark" selectionColor={colors.primary} underlineColorAndroid="transparent"
                                         value={identifier}
-                                        onChangeText={setIdentifier}
+                                        onChangeText={(value) => {
+                                            setIdentifier(value);
+                                            setServerIdentifierError("");
+                                            setRegistrationIncomplete(false);
+                                        }}
                                         onFocus={() => setPhoneFocused(true)}
                                         onBlur={() => setPhoneFocused(false)}
                                         keyboardType="email-address"
@@ -285,6 +319,22 @@ export default function LoginScreen() {
                                     )}
                                 </View>
 
+                                {!!shownIdentifierError && (
+                                    <Text accessibilityRole="alert" style={styles.fieldError}>
+                                        {shownIdentifierError}
+                                    </Text>
+                                )}
+                                {registrationIncomplete && (
+                                    <Pressable
+                                        onPress={() => router.navigate("/(public)/register")}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Finish registration"
+                                        style={styles.finishRegistration}
+                                    >
+                                        <Text style={styles.registerLink}>Finish registration ↗</Text>
+                                    </Pressable>
+                                )}
+
                                 <View style={styles.passwordHeader}>
                                     <Text style={styles.fieldLabel}>
                                         PASSWORD
@@ -305,11 +355,15 @@ export default function LoginScreen() {
                                     style={[
                                         styles.inputWrap,
                                         passwordFocused && styles.inputFocused,
+                                        !!shownPasswordError && styles.inputError,
                                     ]}
                                 >
                                     <TextInput keyboardAppearance="dark" selectionColor={colors.primary} underlineColorAndroid="transparent"
                                         value={password}
-                                        onChangeText={setPassword}
+                                        onChangeText={(value) => {
+                                            setPassword(value);
+                                            setServerPasswordError("");
+                                        }}
                                         onFocus={() => setPasswordFocused(true)}
                                         onBlur={() => setPasswordFocused(false)}
                                         secureTextEntry={!showPassword}
@@ -333,22 +387,28 @@ export default function LoginScreen() {
                                         </Text>
                                     </Pressable>
                                 </View>
+                                {!!shownPasswordError && (
+                                    <Text accessibilityRole="alert" style={styles.fieldError}>
+                                        {shownPasswordError}
+                                    </Text>
+                                )}
                                 {/* Keep the form and actions together within the centered composition. */}
                                 <View style={styles.actions}>
                                     {!!loginError && <Text accessibilityRole="alert" style={styles.error}>{loginError}</Text>}
+                                    {/* Always pressable: pressing it shows what is missing under each field. */}
                                     <Pressable
                                         onPress={handleLogin}
-                                        disabled={!canLogin || isLoggingIn}
+                                        disabled={isLoggingIn}
                                         accessibilityRole="button"
                                         accessibilityLabel="Log in"
                                         accessibilityState={{ busy: isLoggingIn }}
                                         style={({ pressed }) => [
                                             styles.loginButton,
-                                            !canLogin && styles.loginDisabled,
-                                            pressed && canLogin && styles.loginPressed,
+                                            isLoggingIn && styles.loginDisabled,
+                                            pressed && !isLoggingIn && styles.loginPressed,
                                         ]}
                                     >
-                                        <Text style={[styles.loginText, (!canLogin || isLoggingIn) && { color: colors.textMuted }]}>
+                                        <Text style={[styles.loginText, isLoggingIn && { color: colors.textMuted }]}>
                                             Log In
                                         </Text>
 

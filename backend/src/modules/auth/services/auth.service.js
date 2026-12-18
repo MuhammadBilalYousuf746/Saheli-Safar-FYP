@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 
 import User from "../models/user.model.js";
 import { createError } from "../../../utils/app-error.js";
+import { checkEmailDomain } from "../../../utils/email-domain.js";
 import {
   APP_ROLES,
   isValidEmail,
@@ -74,6 +75,7 @@ export const startRegistration = async ({
   phone,
   role,
   sendEmail,
+  resolveMx,
 }) => {
   validateAppRole(role);
   validateEmail(email);
@@ -91,10 +93,12 @@ export const startRegistration = async ({
     User.findOne({ phone }).select("email role status"),
   ]);
 
+  // SRS 4.1 Alternate Flow B: the client offers login for these codes.
   if (emailOwner && !canResume(emailOwner, role)) {
     throw createError(
-      "An account already exists with this email address.",
-      409
+      "An account already exists with this email address. Please log in instead.",
+      409,
+      "EMAIL_ALREADY_REGISTERED"
     );
   }
 
@@ -105,7 +109,17 @@ export const startRegistration = async ({
   ) {
     throw createError(
       "This phone number is already registered.",
-      409
+      409,
+      "PHONE_ALREADY_REGISTERED"
+    );
+  }
+
+  // Do not send a code to a domain that cannot receive email.
+  if ((await checkEmailDomain(email, { resolveMx })) === "no_mail") {
+    throw createError(
+      "This email address cannot receive mail. Please check the part after @ (for example gmail.com).",
+      400,
+      "EMAIL_DOMAIN_INVALID"
     );
   }
 
@@ -171,8 +185,9 @@ export const verifyRegistration = async ({ email, otp, role }) => {
 
   if (existingUser && !canResume(existingUser, role)) {
     throw createError(
-      "This email address is already registered.",
-      409
+      "This email address is already registered. Please log in instead.",
+      409,
+      "EMAIL_ALREADY_REGISTERED"
     );
   }
 
@@ -230,8 +245,11 @@ export const verifyRegistration = async ({ email, otp, role }) => {
       throw createError(
         error.keyPattern?.phone
           ? "This phone number is already registered."
-          : "This email address is already registered.",
-        409
+          : "This email address is already registered. Please log in instead.",
+        409,
+        error.keyPattern?.phone
+          ? "PHONE_ALREADY_REGISTERED"
+          : "EMAIL_ALREADY_REGISTERED"
       );
     }
 
@@ -355,7 +373,29 @@ export const completeOnboarding = async ({
 // Shared password and account status checks.
 const authenticate = async (user, password, invalidMessage) => {
   // Avoid revealing whether an account exists.
-  if (!user || !user.passwordHash) {
+  if (!user) {
+    throw createError(invalidMessage, 401);
+  }
+
+  // SRS 4.2 Alternate Flow B / REQ-013: a passenger or driver who verified
+  // the email but never set a password has an incomplete registration.
+  // Registration already discloses existing emails (409), so this reveals
+  // nothing new; the user resumes by registering again with the same details.
+  if (
+    !user.passwordHash &&
+    APP_ROLES.includes(user.role) &&
+    user.status === "pending"
+  ) {
+    throw createError(
+      user.isEmailVerified
+        ? "Your registration is not complete. Register again with the same email address and mobile number to set your password."
+        : "Please verify your email address before logging in. Register again with the same details to receive a new code.",
+      403,
+      "REGISTRATION_INCOMPLETE"
+    );
+  }
+
+  if (!user.passwordHash) {
     throw createError(invalidMessage, 401);
   }
 
@@ -367,6 +407,15 @@ const authenticate = async (user, password, invalidMessage) => {
 
   if (!isPasswordValid) {
     throw createError(invalidMessage, 401);
+  }
+
+  // REQ-013: app accounts must have a verified email.
+  if (APP_ROLES.includes(user.role) && user.isEmailVerified !== true) {
+    throw createError(
+      "Please verify your email address before logging in.",
+      403,
+      "REGISTRATION_INCOMPLETE"
+    );
   }
 
   // Block incomplete accounts.

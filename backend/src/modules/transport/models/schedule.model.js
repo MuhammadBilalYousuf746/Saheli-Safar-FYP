@@ -15,6 +15,14 @@ const scheduleSchema = new mongoose.Schema(
         message: "Operating days must be nonempty and must not repeat.",
       },
     },
+    // Default fare for trips of this schedule (SRS 4.24 Step 2, REQ-163).
+    // Copied onto each Trip at creation; whole Pakistani rupees.
+    fareAmount: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: { validator: Number.isSafeInteger, message: "Fare must be a whole number." },
+    },
     // Technical encoding; the documents do not prescribe status literals here.
     status: { type: String, enum: ["active", "inactive"], required: true, default: "active" },
   },

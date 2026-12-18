@@ -2,6 +2,7 @@ import BackButton from '../../../components/BackButton';
 import { useReducedMotion } from '../../../theme/useReducedMotion';
 import { colors } from "../../../theme/colors";
 import { useRecoveryFlow, recoveryErrorMessage } from "../context/RecoveryFlowContext";
+import { validateNewPassword, validatePasswordConfirmation } from "../validation";
 import RecoveryRequired from "../components/recovery/RecoveryRequired";
 import { useRouter } from "expo-router";
 
@@ -32,7 +33,7 @@ import styles from "../styles/createNewPassword.styles";
 export default function CreateNewPasswordScreen() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { feedback, validation, success: reportSuccess, error: reportError, clearFeedback } = useFeedback();
+  const { feedback, success: reportSuccess, error: reportError, clearFeedback } = useFeedback();
   const { recovery, busy, reset, clear } = useRecoveryFlow();
   const { height } = useWindowDimensions();
   const compact = height < 760;
@@ -109,10 +110,20 @@ export default function CreateNewPasswordScreen() {
 
   const canReset = passwordValid && passwordsMatch;
 
+  // Errors show under each field after the first press, and update as the user types.
+  const [submitted, setSubmitted] = useState(false);
+  const passwordError = !withinByteLimit
+    ? "Password is too long (maximum 72 UTF-8 bytes)."
+    : validateNewPassword(password).replace("Please create a password.", "Please enter a new password.");
+  const confirmError = validatePasswordConfirmation(password, confirmPassword);
+  const shownPasswordError = submitted ? passwordError : "";
+  const shownConfirmError = submitted || confirmPassword.length > 0 ? confirmError : "";
+
   const handleReset = async () => {
     clearFeedback();
     Keyboard.dismiss();
-    if (!canReset) { validation("Use 8 or more characters, uppercase and lowercase letters, a number, and at most 72 UTF-8 bytes. Passwords must match."); return; }
+    setSubmitted(true);
+    if (!canReset) return;
     try {
       if (await reset(password, confirmPassword)) {
         setPassword(""); setConfirmPassword("");
@@ -207,6 +218,7 @@ export default function CreateNewPasswordScreen() {
                   style={[
                     styles.inputWrap,
                     passwordFocused && styles.inputFocused,
+                    !!shownPasswordError && styles.inputError,
                   ]}
                 >
                   <TextInput keyboardAppearance="dark" selectionColor={colors.primary} underlineColorAndroid="transparent"
@@ -233,6 +245,12 @@ export default function CreateNewPasswordScreen() {
                     </Text>
                   </Pressable>
                 </View>
+
+                {!!shownPasswordError && (
+                  <Text accessibilityRole="alert" style={[styles.matchMessage, styles.matchError]}>
+                    {shownPasswordError}
+                  </Text>
+                )}
 
                 {/* Password strength requirements */}
                 {!keyboardVisible && (
@@ -307,9 +325,8 @@ export default function CreateNewPasswordScreen() {
                   style={[
                     styles.inputWrap,
                     confirmFocused && styles.inputFocused,
-                    confirmPassword.length > 0 &&
-                      !passwordsMatch &&
-                      !confirmFocused &&
+                    !!shownConfirmError &&
+                      (submitted || !confirmFocused) &&
                       styles.inputError,
                   ]}
                 >
@@ -338,8 +355,9 @@ export default function CreateNewPasswordScreen() {
                   </Pressable>
                 </View>
 
-                {confirmPassword.length > 0 && (
+                {(!!shownConfirmError || passwordsMatch) && (
                   <Text
+                    accessibilityRole={passwordsMatch ? undefined : "alert"}
                     style={[
                       styles.matchMessage,
                       passwordsMatch
@@ -349,7 +367,7 @@ export default function CreateNewPasswordScreen() {
                   >
                     {passwordsMatch
                       ? "✓ Passwords match"
-                      : "Passwords do not match"}
+                      : shownConfirmError}
                   </Text>
                 )}
               </View>
@@ -360,17 +378,17 @@ export default function CreateNewPasswordScreen() {
               <InlineFeedback feedback={feedback} />
 <Pressable
                 onPress={handleReset}
-                disabled={!canReset || busy}
+                disabled={busy}
                 accessibilityState={{ busy }}
                 accessibilityRole="button"
                 accessibilityLabel="Reset password"
                 style={({ pressed }) => [
                   styles.resetButton,
-                  !canReset && styles.resetDisabled,
-                  pressed && canReset && styles.resetPressed,
+                  busy && styles.resetDisabled,
+                  pressed && !busy && styles.resetPressed,
                 ]}
               >
-                <Text style={[styles.resetText, (!canReset || busy) && { color: colors.textMuted }]}>
+                <Text style={[styles.resetText, busy && { color: colors.textMuted }]}>
                   {busy ? "Resetting..." : "Reset Password"}
                 </Text>
 

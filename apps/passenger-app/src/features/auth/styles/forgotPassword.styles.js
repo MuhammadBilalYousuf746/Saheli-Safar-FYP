@@ -118,6 +118,16 @@ const styles = StyleSheet.create({
     borderColor: colors.focus,
     backgroundColor: colors.input
   },
+  inputError: {
+    borderColor: colors.error
+  },
+  fieldError: {
+    marginTop: 5,
+    fontFamily: typography.fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 15,
+    color: colors.error
+  },
   countryCode: {
     flexDirection: "row",
     alignItems: "center",

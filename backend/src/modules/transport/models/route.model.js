@@ -21,7 +21,19 @@ const routeGeometrySchema = new mongoose.Schema(
 
 const routeSchema = new mongoose.Schema(
   {
-    routeName: { type: String, required: true, trim: true },
+    routeName: { type: String, required: true, trim: true, maxlength: 80 },
+    description: { type: String, trim: true, maxlength: 300, default: "" },
+    // Planned travel time from first to last stop. Used to work out when a
+    // trip ends, so a driver or vehicle is not assigned to overlapping trips
+    // (SRS 4.24 Step 3 "availability").
+    estimatedDurationMinutes: {
+      type: Number,
+      required: true,
+      min: 5,
+      max: 600,
+      default: 60,
+      validate: { validator: Number.isSafeInteger, message: "Duration must be a whole number of minutes." },
+    },
     routeGeometry: { type: routeGeometrySchema, required: true },
     // Technical encoding of the SRS active/deactivated route distinction.
     status: { type: String, enum: ["active", "inactive"], required: true, default: "active" },

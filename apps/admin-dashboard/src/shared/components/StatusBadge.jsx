@@ -13,6 +13,16 @@ const TONES = {
   disabled: "neutral",
   deactivated: "neutral",
 
+  // Routes, stops, schedules
+  inactive: "neutral",
+
+  // Trip lifecycle (SRS 4.31)
+  scheduled: "info",
+  boarding: "warning",
+  "in-progress": "brand",
+  completed: "success",
+  cancelled: "error",
+
   // Roles
   passenger: "info",
   driver: "brand",

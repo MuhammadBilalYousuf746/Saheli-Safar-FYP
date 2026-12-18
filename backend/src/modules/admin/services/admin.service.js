@@ -127,13 +127,17 @@ const hasAdminManagementAccess = (user) =>
   Array.isArray(user.permissions) &&
   user.permissions.includes("manageAdmins");
 
-const getPermissionsForAccessLevel = (permissions, accessLevel) => {
+// SRS 2.3 / REQ-019 define two administrator roles. Full Access includes
+// passenger identity verification (REQ-152 – REQ-154); Standard Access does not.
+export const FULL_ACCESS_PERMISSIONS = Object.freeze(["manageAdmins", "verifyPassengers"]);
+
+export const getPermissionsForAccessLevel = (permissions, accessLevel) => {
   const preserved = (Array.isArray(permissions) ? permissions : []).filter(
-    (permission) => permission !== "manageAdmins"
+    (permission) => !FULL_ACCESS_PERMISSIONS.includes(permission)
   );
 
   return accessLevel === "full"
-    ? [...preserved, "manageAdmins"]
+    ? [...preserved, ...FULL_ACCESS_PERMISSIONS]
     : preserved;
 };
 
@@ -174,7 +178,7 @@ export const provisionFirstAdmin = async ({ fullName, email, password }) => {
           role: "admin",
           status: "active",
           isEmailVerified: true,
-          permissions: ["manageAdmins"],
+          permissions: [...FULL_ACCESS_PERMISSIONS],
         },
       ],
       { session }

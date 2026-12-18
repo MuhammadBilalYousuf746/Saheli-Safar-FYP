@@ -1,6 +1,6 @@
 
 import { ZodError } from "zod";
-import { isApplicationError } from "../utils/app-error.js";
+import { isApplicationError, PUBLIC_ERROR_CODES } from "../utils/app-error.js";
 
 // Centralized error handler for all API modules.
 export const errorHandler = (err, req, res, next) => {
@@ -70,7 +70,7 @@ export const errorHandler = (err, req, res, next) => {
 
   return res.status(statusCode).json({
     success: false,
-    ...(isApplicationError(err) && err.code === "PASSWORD_CONFIRMATION_FAILED"
+    ...(isApplicationError(err) && PUBLIC_ERROR_CODES.has(err.code)
       ? { code: err.code }
       : {}),
     message:

@@ -13,6 +13,12 @@
     "migrate:fullname": "node scripts/migrate-fullname.js",
     "migrate:vehicles": "node scripts/migrate-driver-vehicles.js",
     "migrate:vehicles:dry-run": "node scripts/migrate-driver-vehicles.js --dry-run",
+    "migrate:full-access": "node scripts/migrate-full-access-permissions.js",
+    "migrate:full-access:dry-run": "node scripts/migrate-full-access-permissions.js --dry-run",
+    "migrate:passenger-profiles": "node scripts/migrate-passenger-profiles.js",
+    "migrate:passenger-profiles:dry-run": "node scripts/migrate-passenger-profiles.js --dry-run",
+    "seed:transport": "node scripts/seed-transport.js",
+    "seed:transport:dry-run": "node scripts/seed-transport.js --dry-run",
     "test": "node --test"
   },
   "keywords": [],
@@ -34,6 +40,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^10.4.3",
     "nodemon": "^3.1.14"
   }
 }

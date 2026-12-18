@@ -41,7 +41,7 @@ const RESEND_SECONDS = 60;
 export default function VerifyOTPScreen() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { feedback, validation, error: reportError, inline, clearFeedback } = useFeedback();
+  const { feedback, error: reportError, inline, clearFeedback } = useFeedback();
   const { registration, setRegistration } = useRegistrationFlow();
   const { height, width } = useWindowDimensions();
 
@@ -62,6 +62,7 @@ export default function VerifyOTPScreen() {
   // Backend request states
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [codeError, setCodeError] = useState("");
 
   const requestInProgress = useRef(false);
 
@@ -119,6 +120,7 @@ export default function VerifyOTPScreen() {
 
   const handleOtpChange = (value) => {
     setOtp(value.replace(/\D/g, "").slice(0, OTP_LENGTH));
+    setCodeError("");
   };
 
   // ==========================================
@@ -129,7 +131,11 @@ export default function VerifyOTPScreen() {
     if (requestInProgress.current) return;
 
     if (otp.length !== OTP_LENGTH) {
-      validation("Please enter the complete six-digit code.");
+      setCodeError(
+        otp.length === 0
+          ? "Please enter the 6-digit code from your email."
+          : `Please enter all 6 digits (${otp.length} entered).`
+      );
       return;
     }
 
@@ -161,8 +167,14 @@ export default function VerifyOTPScreen() {
         reportError("Verification Failed", "Unable to verify your code. Please try again.");
       }
     } catch (error) {
-      reportError("Verification Failed", error.message ||
-          "Invalid or expired verification code. Please try again.");
+      const message = error.message ||
+          "Invalid or expired verification code. Please try again.";
+      // A wrong or expired code is shown under the code boxes.
+      if (error.status === 400 || error.status === 401) {
+        setCodeError(message);
+      } else {
+        reportError("Verification Failed", message);
+      }
     } finally {
       requestInProgress.current = false;
       setIsVerifying(false);
@@ -212,7 +224,6 @@ export default function VerifyOTPScreen() {
     }
   };
 
-  const isComplete = otp.length === OTP_LENGTH;
   const showArtwork = !keyboardVisible && !tiny;
 
   const formatTime = (seconds) =>
@@ -354,6 +365,7 @@ export default function VerifyOTPScreen() {
                             styles.otpBox,
                             digit && styles.otpBoxFilled,
                             isActive && styles.otpBoxActive,
+                            !!codeError && styles.otpBoxError,
                           ]}
                         >
                           <Text style={styles.otpDigit}>
@@ -384,6 +396,12 @@ export default function VerifyOTPScreen() {
                   accessibilityLabel="Six-digit verification code"
                 />
               </View>
+
+              {!!codeError && (
+                <Text accessibilityRole="alert" style={styles.codeError}>
+                  {codeError}
+                </Text>
+              )}
 
               <View style={styles.securityNote}>
                 <Text style={styles.securityIcon}>✦</Text>
@@ -433,25 +451,20 @@ export default function VerifyOTPScreen() {
               <InlineFeedback feedback={feedback} />
 <Pressable
                 onPress={handleVerify}
-                disabled={
-                  !isComplete ||
-                  isVerifying ||
-                  isResending
-                }
+                disabled={isVerifying || isResending}
                 accessibilityRole="button"
                 accessibilityLabel="Verify and continue"
                 accessibilityState={{ busy: isVerifying }}
                 style={({ pressed }) => [
                   styles.verifyButton,
-                  !isComplete && styles.verifyDisabled,
+                  (isVerifying || isResending) && styles.verifyDisabled,
                   pressed &&
-                    isComplete &&
                     !isVerifying &&
                     !isResending &&
                     styles.verifyPressed,
                 ]}
               >
-                <Text style={[styles.verifyText, (!isComplete || isVerifying || isResending) && { color: colors.textMuted }]}>
+                <Text style={[styles.verifyText, (isVerifying || isResending) && { color: colors.textMuted }]}>
                   Verify & Continue
                 </Text>
 

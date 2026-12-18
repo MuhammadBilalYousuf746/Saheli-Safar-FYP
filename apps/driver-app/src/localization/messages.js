@@ -7,7 +7,7 @@ export const messages = {
   show: ['Show', 'دکھائیں'], hide: ['Hide', 'چھپائیں'], name: ['Full name', 'مکمل نام'], phone: ['Mobile number', 'موبائل نمبر'],
   join: ['A better journey starts with you.', 'ایک بہتر سفر آپ سے شروع ہوتا ہے۔'], joinBody: ['Apply to drive scheduled routes for women across Karachi.', 'کراچی میں خواتین کے لیے مقررہ روٹس پر ڈرائیونگ کی درخواست دیں۔'],
   personal: ['About you', 'آپ کی معلومات'], emailStep: ['Verify your email', 'ای میل کی تصدیق'], documents: ['Identity & licence', 'شناخت اور لائسنس'], vehicle: ['Vehicle details', 'گاڑی کی تفصیلات'], secure: ['Secure your account', 'اکاؤنٹ محفوظ بنائیں'],
-  step: ['Step', 'مرحلہ'], of: ['of', 'از'], back: ['Go back', 'واپس جائیں'], continue: ['Continue', 'جاری رکھیں'], sendCode: ['Send verification code', 'تصدیقی کوڈ بھیجیں'],
+  step: ['Step', 'مرحلہ'], of: ['of', 'از'], back: ['Go back', 'واپس جائیں'], continue: ['Continue', 'جاری رکھیں'], sendCode: ['Send code to my email', 'ای میل پر کوڈ بھیجیں'],
   code: ['Six-digit verification code', 'چھ ہندسوں کا تصدیقی کوڈ'], verify: ['Verify & continue', 'تصدیق کریں اور جاری رکھیں'], inbox: ['A little check. A safer community.', 'ایک چھوٹی جانچ، ایک محفوظ برادری۔'],
   inboxBody: ['Enter the code sent to your email. Your application stays private.', 'اپنی ای میل پر بھیجا گیا کوڈ درج کریں۔ آپ کی درخواست نجی رہتی ہے۔'], resend: ['Resend code', 'کوڈ دوبارہ بھیجیں'], seconds: ['seconds', 'سیکنڈ'],
   simulated: ['Development delivery: no email was sent. Use the code from the backend test console.', 'ترقیاتی جانچ: ای میل نہیں بھیجی گئی۔ بیک اینڈ کے ٹیسٹ کنسول کا کوڈ استعمال کریں۔'],
@@ -47,12 +47,40 @@ export const messages = {
   rosterBody: ['An authorised trip and confirmed bookings are required. No passenger records are available in this release.', 'مجاز سفر اور تصدیق شدہ بکنگ درکار ہیں۔ اس ورژن میں مسافروں کا ریکارڈ دستیاب نہیں۔'],
   detailsBody: ['No assigned trip is available. Route, stops, vehicle and trip controls will appear when the trip service is connected.', 'کوئی مقرر کردہ سفر دستیاب نہیں۔ سفر کی سروس منسلک ہونے پر روٹ، اسٹاپ، گاڑی اور کنٹرول دکھائی دیں گے۔'],
   lifecycle: ['Scheduled → Boarding → In progress → Completed', 'مقررہ → سوار ہونا → سفر جاری → مکمل'], noControls: ['Trip controls are unavailable.', 'سفر کے کنٹرول دستیاب نہیں۔'], off: ['Not sharing', 'شراکت بند ہے'],
+  requiredName: ['Please enter your full name.', 'براہِ کرم اپنا مکمل نام درج کریں۔'], requiredEmail: ['Please enter your email address.', 'براہِ کرم اپنی ای میل درج کریں۔'],
+  requiredPhone: ['Please enter your mobile number.', 'براہِ کرم اپنا موبائل نمبر درج کریں۔'], requiredIdentifier: ['Please enter your email or mobile number.', 'براہِ کرم ای میل یا موبائل نمبر درج کریں۔'],
+  requiredPassword: ['Please enter your password.', 'براہِ کرم پاس ورڈ درج کریں۔'], requiredCode: ['Please enter the 6-digit code from your email.', 'ای میل میں آنے والا ۶ ہندسوں کا کوڈ درج کریں۔'],
+  emailDomain: ['This email address cannot receive mail. Check the part after @ (for example gmail.com).', 'اس ای میل پر میل نہیں جا سکتی۔ @ کے بعد والا حصہ چیک کریں (مثلاً gmail.com)۔'],
+  emailTaken: ['An account already exists with this email. Please log in instead.', 'اس ای میل سے اکاؤنٹ پہلے سے موجود ہے۔ براہِ کرم لاگ اِن کریں۔'],
+  phoneTaken: ['This mobile number is already registered.', 'یہ موبائل نمبر پہلے سے رجسٹرڈ ہے۔'],
+  accountIncomplete: ['Your registration is not complete. Register again with the same email and mobile number.', 'آپ کی رجسٹریشن مکمل نہیں۔ اسی ای میل اور موبائل نمبر سے دوبارہ رجسٹر کریں۔'],
+  accountSuspended: ['Your account is suspended. Please contact support.', 'آپ کا اکاؤنٹ معطل ہے۔ براہِ کرم سپورٹ سے رابطہ کریں۔'],
+  accountInactive: ['Your account is not active yet.', 'آپ کا اکاؤنٹ ابھی فعال نہیں۔'],
   languageSave: ['Language changed for this session. Your device could not save the preference.', 'اس سیشن کی زبان بدل گئی ہے۔ آلہ ترجیح محفوظ نہیں کر سکا۔'],
 };
 
 export function translate(language, key) {
   if (!messages[key]) throw new Error(`Missing translation: ${key}`);
   return messages[key][language === 'ur' ? 1 : 0];
+}
+
+// Server errors that belong to one form field: { field, key } or null.
+export function fieldErrorKey(error, context) {
+  if (!error.status) return null;
+  if (context === 'login') {
+    if (error.status === 401) return { field: 'password', key: 'invalidCredentials' };
+    if (error.status === 403) {
+      if (error.code === 'REGISTRATION_INCOMPLETE') return { field: 'identifier', key: 'accountIncomplete' };
+      if (/suspend/i.test(error.message)) return { field: 'identifier', key: 'accountSuspended' };
+      return { field: 'identifier', key: 'accountInactive' };
+    }
+    return null;
+  }
+  if (context === 'otp') return error.status === 400 ? { field: 'otp', key: 'otpError' } : null;
+  if (error.code === 'EMAIL_DOMAIN_INVALID') return { field: 'email', key: 'emailDomain' };
+  if (error.code === 'EMAIL_ALREADY_REGISTERED') return { field: 'email', key: 'emailTaken' };
+  if (error.code === 'PHONE_ALREADY_REGISTERED') return { field: 'phone', key: 'phoneTaken' };
+  return null;
 }
 
 export function errorKey(error, context) {

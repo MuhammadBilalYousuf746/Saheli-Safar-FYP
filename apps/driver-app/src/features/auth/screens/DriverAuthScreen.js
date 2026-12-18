@@ -6,7 +6,7 @@ import { BrandHeader, Button, Card, Copy, Field, Notice, Page, Row } from '../..
 import DriveArtwork from '../../../components/DriveArtwork';
 import DriveIcon from '../../../components/DriveIcon';
 import { useLanguage } from '../../../localization/LanguageProvider';
-import { errorKey } from '../../../localization/messages';
+import { errorKey, fieldErrorKey } from '../../../localization/messages';
 import { useDriver } from '../context/DriverProvider';
 import { completeDriverProfile, loginDriver, registerDriver, resendDriverOTP, verifyDriverOTP } from '../services/driver-auth.api';
 import { formatCnic, parseLoginIdentifier, validateCnic, validateLicense, validatePassword, validateVehicle, VEHICLE_TYPES, VEHICLE_CAPACITY } from '../utils/validation';
@@ -26,9 +26,11 @@ export default function AuthScreen({ registration = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // Server errors shown under the field they concern (message keys).
+  const [serverErrors, setServerErrors] = useState({});
   const [seconds, setSeconds] = useState(0);
   const locked = useRef(false);
-  const update = (key) => (value) => { setForm((old) => ({ ...old, [key]: value })); setError(''); };
+  const update = (key) => (value) => { setForm((old) => ({ ...old, [key]: value })); setError(''); setServerErrors((old) => (old[key] ? { ...old, [key]: '' } : old)); };
   useEffect(() => {
     if (registration) {
       // Password/OTP intentionally never copied into the shared draft.
@@ -43,7 +45,7 @@ export default function AuthScreen({ registration = false }) {
   }, [seconds]);
   const back = () => {
     if (busy) return;
-    if (step > 0) { setStep(step - 1); setSubmitted(false); setError(''); }
+    if (step > 0) { setStep(step - 1); setSubmitted(false); setError(''); setServerErrors({}); }
     else router.replace('/login');
   };
   useEffect(() => {
@@ -62,14 +64,19 @@ export default function AuthScreen({ registration = false }) {
   };
   const errors = {};
   if (!registration) {
-    if (!parseLoginIdentifier(form.identifier)) errors.identifier = 'invalidIdentifier';
-    if (!form.password) errors.password = 'required';
+    if (!form.identifier.trim()) errors.identifier = 'requiredIdentifier';
+    else if (!parseLoginIdentifier(form.identifier)) errors.identifier = 'invalidIdentifier';
+    if (!form.password) errors.password = 'requiredPassword';
   } else if (step === 0) {
-    if (form.fullName.trim().length < 2 || form.fullName.trim().length > 80) errors.fullName = 'invalidName';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) || form.email.length > 254) errors.email = 'invalidEmail';
-    if (!/^3\d{9}$/.test(form.phone)) errors.phone = 'invalidPhone';
+    if (!form.fullName.trim()) errors.fullName = 'requiredName';
+    else if (form.fullName.trim().length < 2 || form.fullName.trim().length > 80) errors.fullName = 'invalidName';
+    if (!form.email.trim()) errors.email = 'requiredEmail';
+    else if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(form.email.trim()) || form.email.length > 254) errors.email = 'invalidEmail';
+    if (!form.phone) errors.phone = 'requiredPhone';
+    else if (!/^3\d{9}$/.test(form.phone)) errors.phone = 'invalidPhone';
   } else if (step === 1) {
-    if (!/^\d{6}$/.test(form.otp)) errors.otp = 'invalidCode';
+    if (!form.otp) errors.otp = 'requiredCode';
+    else if (!/^\d{6}$/.test(form.otp)) errors.otp = 'invalidCode';
   } else if (step === 2) {
     if (validateCnic(form.cnic)) errors.cnic = 'invalidCnic';
     if (validateLicense(form.licenseNumber)) errors.licenseNumber = 'invalidLicense';
@@ -86,7 +93,7 @@ export default function AuthScreen({ registration = false }) {
     if (locked.current) return;
     setSubmitted(!resend);
     if (!resend && Object.keys(errors).length) return;
-    locked.current = true; setBusy(true); setError(''); setNotice('');
+    locked.current = true; setBusy(true); setError(''); setNotice(''); setServerErrors({});
     try {
       if (!registration) {
         const result = await loginDriver({ ...parseLoginIdentifier(form.identifier), password: form.password });
@@ -104,11 +111,15 @@ export default function AuthScreen({ registration = false }) {
       }
       setSubmitted(false);
     } catch (err) {
-      setError(errorKey(err, !registration ? 'login' : step === 1 ? 'otp' : 'registration'));
+      const context = !registration ? 'login' : step === 1 ? 'otp' : 'registration';
+      // Field problems go under the field; the rest in the notice above the form.
+      const fieldError = (!resend && (step <= 1 || !registration)) ? fieldErrorKey(err, context) : null;
+      if (fieldError) setServerErrors({ [fieldError.field]: fieldError.key });
+      else setError(errorKey(err, context));
       if (registration && step === 4 && (err.status === 401 || err.status === 403)) { setStep(1); setDraft((old) => ({ ...old, onboardingToken: null })); }
     } finally { locked.current = false; setBusy(false); }
   };
-  const field = (key, label = key, props = {}) => <Field key={key} label={t(label)} value={form[key]} onChangeText={update(key)} error={submitted && errors[key] ? t(errors[key]) : ''} editable={!busy} {...props} />;
+  const field = (key, label = key, props = {}) => <Field key={key} label={t(label)} value={form[key]} onChangeText={update(key)} error={submitted && errors[key] ? t(errors[key]) : serverErrors[key] ? t(serverErrors[key]) : ''} editable={!busy} {...props} />;
   const link = (label, path) => <Pressable accessibilityRole="link" onPress={() => router.replace(path)} disabled={busy} style={{ minHeight: 44, justifyContent: 'center' }}><Copy style={{ color: c.primary, fontFamily: 'DM_Sans_Bold' }}>{t(label)}</Copy></Pressable>;
   return <Page>
     <BrandHeader back={registration ? back : undefined} />

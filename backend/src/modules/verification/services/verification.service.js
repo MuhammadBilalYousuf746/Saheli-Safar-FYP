@@ -54,7 +54,7 @@ export function createMongooseVerificationRepo() {
       await VerificationReview.init();
       return mongoose.connection.transaction(async session => {
         const admin = await User.findOne({ _id: actor, role: "admin", status: "active", permissions: { $all: ["manageAdmins", "verifyPassengers"] } }).session(session);
-        if (!admin) throw createError("Only Full Access Admins explicitly granted verifyPassengers may perform Passenger identity verification.", 403);
+        if (!admin) throw createError("Only Full Access admins may perform Passenger identity verification.", 403);
         const passenger = await User.findOne({ _id: id, role: "passenger", status: "active", isEmailVerified: true }).session(session);
         if (!passenger) throw missing();
         const allowed = data.decision === "reverification_requested" ? ["approved", "rejected"] : ["pending_review"];

@@ -11,6 +11,7 @@ import "./features/overview/overview.css";
 import "./features/users/users.css";
 import "./features/drivers/drivers.css";
 import "./features/settings/settings.css";
+import "./features/transport/transport.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

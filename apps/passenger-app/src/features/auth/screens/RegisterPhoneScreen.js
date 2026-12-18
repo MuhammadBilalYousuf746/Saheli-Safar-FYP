@@ -29,6 +29,30 @@ import RegistrationArtwork from "../components/register/RegistrationArtwork";
 import FormField from "../components/profile/FormField";
 
 import styles from "../styles/registerPhone.styles";
+import {
+  normalizeEmail,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+} from "../validation";
+
+// Maps a registration API error to the form field it concerns.
+const serverErrorField = (error) => {
+  switch (error.code) {
+    case "EMAIL_ALREADY_REGISTERED":
+    case "EMAIL_DOMAIN_INVALID":
+      return "email";
+    case "PHONE_ALREADY_REGISTERED":
+      return "phone";
+    default:
+      break;
+  }
+  if (error.status !== 400) return null;
+  if (/email/i.test(error.message)) return "email";
+  if (/phone/i.test(error.message)) return "phone";
+  if (/name/i.test(error.message)) return "fullName";
+  return null;
+};
 
 // Backend Registration API
 import { registerPassenger } from "../services/passenger-auth.api";
@@ -36,7 +60,7 @@ import { registerPassenger } from "../services/passenger-auth.api";
 export default function RegisterPhoneScreen() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { feedback, validation, error: reportError, clearFeedback } = useFeedback();
+  const { feedback, error: reportError, clearFeedback } = useFeedback();
   const { setRegistration } = useRegistrationFlow();
   const { height } = useWindowDimensions();
 
@@ -51,6 +75,8 @@ export default function RegisterPhoneScreen() {
 
   // Prevent duplicate registration requests.
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // SRS 4.1 Alternate Flow B: offer login when the email already has an account.
+  const [emailAlreadyRegistered, setEmailAlreadyRegistered] = useState(false);
 
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(14)).current;
@@ -80,17 +106,24 @@ export default function RegisterPhoneScreen() {
   const isValidPhone = /^3\d{9}$/.test(cleanPhone);
 
   const cleanName = fullName.trim();
-  const cleanEmail = email.trim().toLowerCase();
+  const cleanEmail = normalizeEmail(email);
 
-  // Name, email and phone are all required.
-  const nameError =
-    cleanName.length < 2 ? "Please enter your full name." : "";
+  // Errors the server reported for a field; cleared when that field changes.
+  const [serverErrors, setServerErrors] = useState({});
+  const clearServerError = (field) =>
+    setServerErrors((current) => (current[field] ? { ...current, [field]: "" } : current));
 
-  const emailError = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
-    ? "Please enter a valid email address."
-    : "";
+  // Name, email and phone are all required. Errors show under each field
+  // after the first press of Continue, and update as the user types.
+  const nameError = validateFullName(fullName);
+  const emailError = validateEmail(email);
+  const phoneError = validatePhone(cleanPhone);
 
-  const canContinue = !nameError && !emailError && isValidPhone;
+  const shownNameError = (submitted && nameError) || serverErrors.fullName || "";
+  const shownEmailError = (submitted && emailError) || serverErrors.email || "";
+  const shownPhoneError = (submitted && phoneError) || serverErrors.phone || "";
+
+  const canContinue = !nameError && !emailError && !phoneError;
 
   // Register passenger using the real backend API.
   const handleContinue = async () => {
@@ -99,10 +132,8 @@ export default function RegisterPhoneScreen() {
 
     setSubmitted(true);
 
-    if (!canContinue) {
-      validation("Please enter your full name, a valid email address and a valid Pakistani mobile number.");
-      return;
-    }
+    // The field errors are shown under each field.
+    if (!canContinue) return;
 
     const phoneNumber = `+92${cleanPhone}`;
 
@@ -128,8 +159,16 @@ export default function RegisterPhoneScreen() {
         router.navigate("/(public)/verify-otp");
       }
     } catch (error) {
-      reportError("Registration Failed", error.message ||
-          "Unable to process your request. Please try again.");
+      setEmailAlreadyRegistered(error.code === "EMAIL_ALREADY_REGISTERED");
+
+      // Show the problem under the field it belongs to.
+      const field = serverErrorField(error);
+      if (field) {
+        setServerErrors({ [field]: error.message });
+      } else {
+        reportError("Registration Failed", error.message ||
+            "Unable to process your request. Please try again.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -237,22 +276,39 @@ export default function RegisterPhoneScreen() {
                   <FormField
                     label="FULL NAME *"
                     value={fullName}
-                    onChangeText={setFullName}
+                    onChangeText={(value) => {
+                      setFullName(value);
+                      clearServerError("fullName");
+                    }}
                     placeholder="Your full name"
                     autoCapitalize="words"
                     autoComplete="name"
-                    error={submitted ? nameError : ""}
+                    error={shownNameError}
                   />
 
                   <FormField
                     label="EMAIL ADDRESS *"
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(value) => {
+                      setEmail(value);
+                      setEmailAlreadyRegistered(false);
+                      clearServerError("email");
+                    }}
                     placeholder="you@example.com"
                     keyboardType="email-address"
                     autoComplete="email"
-                    error={submitted ? emailError : ""}
+                    error={shownEmailError}
                   />
+                  {emailAlreadyRegistered && (
+                    <Pressable
+                      onPress={() => router.navigate("/(public)/login")}
+                      accessibilityRole="button"
+                      accessibilityLabel="Log in instead"
+                      style={styles.loginInstead}
+                    >
+                      <Text style={styles.loginInsteadText}>Log in instead ↗</Text>
+                    </Pressable>
+                  )}
                 </View>
 
                 <Text style={styles.fieldLabel}>
@@ -263,6 +319,7 @@ export default function RegisterPhoneScreen() {
                   style={[
                     styles.inputCard,
                     focused && styles.inputCardFocused,
+                    !!shownPhoneError && styles.inputCardError,
                   ]}
                 >
                   <View style={styles.codeBox}>
@@ -280,6 +337,7 @@ export default function RegisterPhoneScreen() {
                       setPhone(
                         value.replace(/\D/g, "").slice(0, 10)
                       );
+                      clearServerError("phone");
                     }}
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
@@ -303,10 +361,16 @@ export default function RegisterPhoneScreen() {
                   )}
                 </View>
 
+                {!!shownPhoneError && (
+                  <Text accessibilityRole="alert" style={styles.fieldError}>
+                    {shownPhoneError}
+                  </Text>
+                )}
+
                 <View style={styles.helperRow}>
                   <View style={styles.helperDot} />
                   <Text style={styles.helperText}>
-                    We'll email you a one-time code to verify your account.
+                    Your verification code will be sent to your email, not to this number.
                   </Text>
                 </View>
               </View>
@@ -315,7 +379,8 @@ export default function RegisterPhoneScreen() {
             {/* Continue button */}
             <View style={styles.footer}>
               <InlineFeedback feedback={feedback} />
-<Pressable
+              {/* Always pressable: pressing it shows what is missing under each field. */}
+              <Pressable
                 onPress={handleContinue}
                 disabled={isSubmitting}
                 accessibilityRole="button"
@@ -326,14 +391,11 @@ export default function RegisterPhoneScreen() {
                 }}
                 style={({ pressed }) => [
                   styles.continueButton,
-                  !canContinue && styles.disabledButton,
-                  pressed &&
-                    canContinue &&
-                    !isSubmitting &&
-                    styles.pressedButton,
+                  isSubmitting && styles.disabledButton,
+                  pressed && !isSubmitting && styles.pressedButton,
                 ]}
               >
-                <Text style={[styles.continueText, (!canContinue || isSubmitting) && { color: colors.textMuted }]}>
+                <Text style={[styles.continueText, isSubmitting && { color: colors.textMuted }]}>
                   {isSubmitting ? "Sending code…" : "Continue"}
                 </Text>
 

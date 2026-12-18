@@ -1,0 +1,74 @@
+/* Admin transport management: routes, stops, schedules, trips (SRS 4.24). */
+
+.transport-page { gap: 24px; }
+.transport-page .page-header h1 { font-size: clamp(24px, 2.1vw, 29px); }
+.transport-page .page-header p { max-width: 680px; font-size: 13px; }
+
+.transport-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 24px; align-items: start; }
+.transport-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.transport-section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.transport-section-header h2 { font-size: 15px; font-weight: 600; }
+.transport-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.transport-toolbar .btn { min-height: 36px; font-size: 12px; }
+.transport-hint { padding: 10px 12px; border: 1px dashed var(--primary-light); border-radius: var(--radius-sm); background: var(--accent-light); color: var(--primary-dark); font-size: 12px; }
+
+/* Map */
+.route-map { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); }
+.route-map.is-placing .leaflet-container { cursor: crosshair; }
+.route-map .leaflet-container { font-family: inherit; }
+.route-map-stop {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+}
+.route-map-stop.is-draft { background: var(--orchid, #db2777); }
+.route-map-stop.is-selected { outline: 3px solid var(--warning); outline-offset: 1px; }
+
+/* Stop list */
+.stop-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.stop-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--divider); }
+.stop-item:last-child { border-bottom: 0; }
+.stop-item.is-selected { background: var(--accent-light); }
+.stop-number { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; }
+.stop-item.is-inactive .stop-number { background: var(--text-muted); }
+.stop-main { min-width: 0; }
+.stop-main strong { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.stop-main input { width: 100%; }
+.stop-coords { display: block; margin-top: 3px; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.stop-actions { display: flex; gap: 4px; }
+.stop-actions .btn { min-width: 32px; min-height: 32px; padding: 4px 8px; font-size: 12px; }
+.field-error { color: var(--error); font-size: 12px; font-weight: 500; }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"], .stop-main input[aria-invalid="true"] { border-color: var(--error); }
+
+/* Forms */
+.transport-form { display: grid; gap: 14px; }
+.transport-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.day-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-picker label { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; cursor: pointer; }
+.day-picker label.is-on { border-color: var(--primary); background: var(--accent-light); color: var(--primary-dark); font-weight: 600; }
+.day-picker input { margin: 0; }
+.transport-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.transport-check input { margin: 0; }
+
+/* Detail cards */
+.transport-card { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.transport-card .card-title { margin-bottom: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.transport-card .details { display: flex; flex-direction: column; margin: 0; }
+.transport-card .detail { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--divider); font-size: 12px; }
+.transport-card .detail:last-child { border-bottom: 0; }
+.transport-card .detail dt { color: var(--text-secondary); }
+.transport-card .detail dd { margin: 0; color: var(--text-primary); font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.seat-meter { display: inline-flex; align-items: center; gap: 8px; }
+.seat-meter-bar { width: 70px; height: 6px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+.seat-meter-bar span { display: block; height: 100%; background: var(--primary); }
+
+.generation-result { display: grid; gap: 8px; font-size: 12px; }
+.generation-result ul { margin: 0; padding-left: 18px; }
+
+.transport-table td, .transport-table th { font-size: 12px; }
+.transport-table .cell-sub { margin-top: 3px; font-size: 11px; }
+
+@media (max-width: 1100px) {
+  .transport-grid { grid-template-columns: 1fr; }
+}

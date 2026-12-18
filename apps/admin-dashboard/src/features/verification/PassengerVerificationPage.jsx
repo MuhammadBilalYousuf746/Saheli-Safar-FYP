@@ -51,7 +51,7 @@ export default function PassengerVerificationPage() {
     } catch (error) { if (version === sequence.current) { setError(`${error.message} Refresh the record before trying again.`); setBlocked(true); } }
     finally { if (version === sequence.current) setBusy(false); }
   };
-  if (!allowed) return <div className="page"><h1>Passenger identity review</h1><p role="alert">Only Full Access Admins explicitly granted verifyPassengers may perform Passenger identity verification.</p>{back}</div>;
+  if (!allowed) return <div className="page"><h1>Passenger identity review</h1><p role="alert">Only Full Access admins may perform Passenger identity verification.</p>{back}</div>;
   const verification = data?.verification;
   const imagesReady = verification?.documents.length >= 2 && verification.documents.every(doc => documents[doc.key] === "ready");
   return <div className="page verification-page">

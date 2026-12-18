@@ -44,6 +44,7 @@ export default function VerifyResetOTPScreen() {
   const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.ceil(((recovery.retryAt || 0) - Date.now()) / 1000)));
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [codeError, setCodeError] = useState("");
 
   const inputRef = useRef(null);
 
@@ -108,17 +109,28 @@ export default function VerifyResetOTPScreen() {
   const handleVerify = async () => {
     clearFeedback();
     Keyboard.dismiss();
-    if (!canVerify) return;
+    if (!canVerify) {
+      setCodeError(
+        cleanOTP.length === 0
+          ? "Please enter the 6-digit code from your email."
+          : `Please enter all 6 digits (${cleanOTP.length} entered).`
+      );
+      return;
+    }
     try {
       if (await verify(cleanOTP)) { setOtp(""); router.replace("/(public)/new-password"); }
-    } catch (error) { reportError("Code Not Verified", recoveryErrorMessage(error)); }
+    } catch (error) {
+      // A wrong or expired code is shown under the code boxes.
+      if (error.status === 400 || error.status === 401) setCodeError(recoveryErrorMessage(error));
+      else reportError("Code Not Verified", recoveryErrorMessage(error));
+    }
   };
   const handleResend = async () => {
     clearFeedback();
     if (secondsLeft > 0 || busy) return;
     try {
       if (await request(recovery.email)) {
-        setOtp(""); setSecondsLeft(60);
+        setOtp(""); setCodeError(""); setSecondsLeft(60);
         inline("If this email belongs to an eligible Passenger, a new code will arrive shortly. Use only the newest code.");
       }
     } catch (error) { reportError("Unable to Resend Code", recoveryErrorMessage(error)); }
@@ -233,6 +245,7 @@ export default function VerifyResetOTPScreen() {
                           styles.otpBox,
                           digit && styles.otpBoxFilled,
                           active && styles.otpBoxActive,
+                          !!codeError && styles.otpBoxError,
                         ]}
                       >
                         <Text style={styles.otpDigit}>
@@ -250,22 +263,32 @@ export default function VerifyResetOTPScreen() {
                   <TextInput keyboardAppearance="dark" selectionColor={colors.primary} placeholderTextColor={colors.textMuted} underlineColorAndroid="transparent"
                     ref={inputRef}
                     value={cleanOTP}
-                    onChangeText={(value) =>
+                    onChangeText={(value) => {
                       setOtp(
                         value.replace(/\D/g, "").slice(0, 6)
-                      )
-                    }
+                      );
+                      setCodeError("");
+                    }}
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
                     keyboardType="number-pad"
                     textContentType="oneTimeCode"
-                    autoComplete="sms-otp"
+                    autoComplete={
+                      // The code arrives by email, so no SMS autofill on Android.
+                      Platform.OS === "ios" ? "one-time-code" : "off"
+                    }
                     maxLength={6}
                     style={styles.hiddenInput}
                     caretHidden
                     accessibilityLabel="Six digit verification code"
                   />
                 </View>
+
+                {!!codeError && (
+                  <Text accessibilityRole="alert" style={styles.codeError}>
+                    {codeError}
+                  </Text>
+                )}
 
                 <View style={styles.resendRow}>
                   <Text style={styles.resendPrompt}>
@@ -301,17 +324,17 @@ export default function VerifyResetOTPScreen() {
               <InlineFeedback feedback={feedback} />
 <Pressable
                 onPress={handleVerify}
-                disabled={!canVerify || busy}
+                disabled={busy}
                 accessibilityState={{ busy }}
                 accessibilityRole="button"
                 accessibilityLabel="Verify code"
                 style={({ pressed }) => [
                   styles.verifyButton,
-                  !canVerify && styles.verifyDisabled,
-                  pressed && canVerify && styles.verifyPressed,
+                  busy && styles.verifyDisabled,
+                  pressed && !busy && styles.verifyPressed,
                 ]}
               >
-                <Text style={[styles.verifyText, (!canVerify || busy) && { color: colors.textMuted }]}>
+                <Text style={[styles.verifyText, busy && { color: colors.textMuted }]}>
                   {busy ? "Checking..." : "Verify Code"}
                 </Text>
 

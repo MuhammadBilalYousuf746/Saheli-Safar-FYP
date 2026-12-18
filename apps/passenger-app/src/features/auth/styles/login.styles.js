@@ -233,6 +233,21 @@ const styles = StyleSheet.create({
     marginTop: -2,
     color: colors.textOnPrimary
   },
+  finishRegistration: {
+    alignSelf: "flex-start",
+    paddingTop: 6,
+    paddingBottom: 2
+  },
+  inputError: {
+    borderColor: colors.error
+  },
+  fieldError: {
+    marginTop: 5,
+    fontFamily: typography.fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 15,
+    color: colors.error
+  },
   registerRow: {
     marginTop: 16,
     flexDirection: "row",

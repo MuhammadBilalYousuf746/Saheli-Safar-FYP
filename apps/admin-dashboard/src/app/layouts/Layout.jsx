@@ -7,6 +7,8 @@ import {
   Settings,
   Users,
   Gauge,
+  Route as RouteIcon,
+  CalendarClock,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -23,6 +25,8 @@ const NAV_ITEMS = [
   { to: "/overview", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/drivers", label: "Drivers", icon: Car },
   { to: "/vehicles", label: "Vehicles", icon: Gauge },
+  { to: "/routes", label: "Routes", icon: RouteIcon },
+  { to: "/trips", label: "Trips", icon: CalendarClock },
   { to: "/users", label: "Passengers", icon: Users },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

@@ -41,7 +41,7 @@ export function createAdminVerificationRoutes(service = createVerificationServic
     // The existing Admin architecture derives Full Access from manageAdmins.
     // requireAdminPermission has just refreshed this array from the database:
     // test both capabilities from that same current account read.
-    if (!req.user.permissions.includes("manageAdmins")) return next(createError("Only Full Access Admins explicitly granted verifyPassengers may perform Passenger identity verification.", 403));
+    if (!req.user.permissions.includes("manageAdmins")) return next(createError("Only Full Access admins may perform Passenger identity verification.", 403));
     next();
   });
   router.param("userId", (_req, _res, next, id) => next(mongoose.isObjectIdOrHexString(id) ? undefined : createError("Verification record not available.", 404)));

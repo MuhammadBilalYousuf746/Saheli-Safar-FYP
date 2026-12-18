@@ -138,6 +138,16 @@ const styles = StyleSheet.create({
     borderColor: colors.focus,
     borderWidth: 2
   },
+  otpBoxError: {
+    borderColor: colors.error
+  },
+  codeError: {
+    marginTop: 8,
+    fontFamily: typography.fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 15,
+    color: colors.error
+  },
   otpDigit: {
     fontFamily: typography.fontFamily.semibold,
     fontSize: 21,

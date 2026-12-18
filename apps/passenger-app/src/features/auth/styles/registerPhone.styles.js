@@ -252,6 +252,27 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     color: colors.primaryLight
   },
+  loginInstead: {
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+    marginTop: -6,
+    marginBottom: 8
+  },
+  inputCardError: {
+    borderColor: colors.error
+  },
+  fieldError: {
+    marginTop: 5,
+    fontFamily: typography.fontFamily.regular,
+    fontSize: 12,
+    lineHeight: 15,
+    color: colors.error
+  },
+  loginInsteadText: {
+    fontFamily: typography.fontFamily.semibold,
+    fontSize: 13,
+    color: colors.primary
+  },
   terms: {
     marginTop: 7,
     textAlign: "center",

@@ -28,11 +28,12 @@ import RecoveryBackground from "../components/recovery/RecoveryBackground";
 import RecoverySymbol from "../components/recovery/RecoverySymbol";
 
 import styles from "../styles/forgotPassword.styles";
+import { validateEmail } from "../validation";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { feedback, validation, error: reportError, clearFeedback } = useFeedback();
+  const { feedback, error: reportError, clearFeedback } = useFeedback();
   const { request, busy, clear } = useRecoveryFlow();
   useFocusEffect(useCallback(() => { clear(); }, [clear]));
     const { height } = useWindowDimensions();
@@ -90,11 +91,16 @@ export default function ForgotPasswordScreen() {
     }, []);
 
     const cleanEmail = email.trim().toLowerCase();
-    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
+    // Error shows under the field after the first press, and updates while typing.
+    const [submitted, setSubmitted] = useState(false);
+    const emailError = validateEmail(email);
+    const isValidEmail = !emailError;
+    const shownEmailError = submitted ? emailError : "";
     const handleContinue = async () => {
         clearFeedback();
         Keyboard.dismiss();
-        if (!isValidEmail) { validation("Enter a valid registered email address."); return; }
+        setSubmitted(true);
+        if (emailError) return;
         try {
             if (await request(cleanEmail)) router.navigate("/(public)/verify-reset-otp");
         } catch (error) { reportError("Unable to Request Code", recoveryErrorMessage(error)); }
@@ -193,6 +199,7 @@ export default function ForgotPasswordScreen() {
                                     style={[
                                         styles.inputWrap,
                                         focused && styles.inputFocused,
+                                        !!shownEmailError && styles.inputError,
                                     ]}
                                 >
                                     <TextInput keyboardAppearance="dark" selectionColor={colors.primary} underlineColorAndroid="transparent"
@@ -221,6 +228,12 @@ export default function ForgotPasswordScreen() {
                                     )}
                                 </View>
 
+                                {!!shownEmailError && (
+                                    <Text accessibilityRole="alert" style={styles.fieldError}>
+                                        {shownEmailError}
+                                    </Text>
+                                )}
+
                                 <View style={styles.helperRow}>
                                     <View style={styles.helperDot} />
 
@@ -236,17 +249,17 @@ export default function ForgotPasswordScreen() {
                             <InlineFeedback feedback={feedback} />
 <Pressable
                                 onPress={handleContinue}
-                                disabled={!isValidEmail || busy}
+                                disabled={busy}
                                 accessibilityState={{ busy }}
                                 accessibilityRole="button"
                                 accessibilityLabel="Continue password recovery"
                                 style={({ pressed }) => [
                                     styles.continueButton,
-                                    !isValidEmail && styles.continueDisabled,
-                                    pressed && isValidEmail && styles.continuePressed,
+                                    busy && styles.continueDisabled,
+                                    pressed && !busy && styles.continuePressed,
                                 ]}
                             >
-                                <Text style={[styles.continueText, (!isValidEmail || busy) && { color: colors.textMuted }]}>
+                                <Text style={[styles.continueText, busy && { color: colors.textMuted }]}>
                                     {busy ? "Requesting code..." : "Continue"}
                                 </Text>
 

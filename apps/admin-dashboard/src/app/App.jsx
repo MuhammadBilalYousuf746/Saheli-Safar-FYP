@@ -19,6 +19,11 @@ import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 import VerifyAdminEmailPage from "../features/auth/pages/VerifyAdminEmailPage";
 import VehiclesPage from "../features/vehicles/pages/VehiclesPage";
 import VehicleDetailPage from "../features/vehicles/pages/VehicleDetailPage";
+import RoutesPage from "../features/transport/pages/RoutesPage";
+import RouteCreatePage from "../features/transport/pages/RouteCreatePage";
+import RouteDetailPage from "../features/transport/pages/RouteDetailPage";
+import TripsPage from "../features/transport/pages/TripsPage";
+import TripDetailPage from "../features/transport/pages/TripDetailPage";
 
 const App = () => (
     <AuthProvider>
@@ -37,6 +42,11 @@ const App = () => (
               <Route path="drivers/:userId" element={<DriverDetailPage />} />
               <Route path="vehicles" element={<VehiclesPage />} />
               <Route path="vehicles/:vehicleId" element={<VehicleDetailPage />} />
+              <Route path="routes" element={<RoutesPage />} />
+              <Route path="routes/new" element={<RouteCreatePage />} />
+              <Route path="routes/:routeId" element={<RouteDetailPage />} />
+              <Route path="trips" element={<TripsPage />} />
+              <Route path="trips/:tripId" element={<TripDetailPage />} />
               <Route path="users" element={<UsersPage />} />
               <Route path="passenger-verifications" element={<PassengerVerificationPage />} />
               <Route path="passenger-verifications/:userId" element={<PassengerVerificationPage />} />
