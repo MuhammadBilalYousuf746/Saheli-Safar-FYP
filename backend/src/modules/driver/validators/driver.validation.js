@@ -1,7 +1,7 @@
 
 import { z } from "zod";
 
-import { VEHICLE_TYPES } from "../../../utils/constants.js";
+import { VEHICLE_TYPES, VEHICLE_CAPACITY } from "../../../utils/constants.js";
 import {
   passwordFields,
   passwordsMatch,
@@ -59,8 +59,27 @@ const vehicleSchema = z
         /^[A-Z0-9 -]{2,15}$/,
         "Enter a valid vehicle plate number."
       ),
+
+    seatingCapacity: z.union([
+      z.number(),
+      z.string().regex(/^[0-9]+$/).transform(Number),
+    ]).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.seatingCapacity !== undefined &&
+        data.seatingCapacity !== VEHICLE_CAPACITY[data.type]) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["seatingCapacity"],
+        message: `Seating capacity must be ${VEHICLE_CAPACITY[data.type]} for ${data.type}.`,
+      });
+    }
+  })
+  .transform(data => ({
+    ...data,
+    seatingCapacity: VEHICLE_CAPACITY[data.type],
+  }));
 
 // Complete Driver Profile request validation.
 // Name, email and phone were collected at registration.

@@ -71,3 +71,9 @@ export const getDriverProfile = async (accessToken) => {
     token: accessToken,
   });
 };
+
+export const getDriverVehicle = async (accessToken) => {
+  return apiRequest("/vehicle/me", {
+    token: accessToken,
+  });
+};

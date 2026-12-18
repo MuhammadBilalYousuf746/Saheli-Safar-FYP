@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import {
   DRIVER_VERIFICATION_STATUSES,
   VEHICLE_TYPES,
+  VEHICLE_CAPACITY,
 } from "../../../utils/constants.js";
 
 const vehicleSchema = new mongoose.Schema(
@@ -47,6 +48,16 @@ const vehicleSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
       maxlength: 15,
+    },
+    seatingCapacity: {
+      type: Number,
+      required: true,
+      validate: {
+        validator: function (value) {
+          return Number.isSafeInteger(value) && value === VEHICLE_CAPACITY[this.type];
+        },
+        message: "Seating capacity must match the fixed vehicle type capacity.",
+      },
     },
   },
   { _id: false }
@@ -122,6 +133,12 @@ driverProfileSchema.index(
 );
 
 driverProfileSchema.index({ verificationStatus: 1, createdAt: -1 });
+
+driverProfileSchema.pre("validate", function () {
+  if (VEHICLE_TYPES.includes(this.vehicle?.type)) {
+    this.vehicle.seatingCapacity = VEHICLE_CAPACITY[this.vehicle.type];
+  }
+});
 
 const DriverProfile = mongoose.model(
   "DriverProfile",

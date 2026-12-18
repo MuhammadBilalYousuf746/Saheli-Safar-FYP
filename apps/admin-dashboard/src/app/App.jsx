@@ -17,6 +17,8 @@ import SettingsAdminPage from "../features/settings/pages/SettingsAdminPage";
 import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "../features/auth/pages/ResetPasswordPage";
 import VerifyAdminEmailPage from "../features/auth/pages/VerifyAdminEmailPage";
+import VehiclesPage from "../features/vehicles/pages/VehiclesPage";
+import VehicleDetailPage from "../features/vehicles/pages/VehicleDetailPage";
 
 const App = () => (
     <AuthProvider>
@@ -33,6 +35,8 @@ const App = () => (
               <Route path="overview" element={<OverviewRoute />} />
               <Route path="drivers" element={<DriversPage />} />
               <Route path="drivers/:userId" element={<DriverDetailPage />} />
+              <Route path="vehicles" element={<VehiclesPage />} />
+              <Route path="vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="users" element={<UsersPage />} />
               <Route path="passenger-verifications" element={<PassengerVerificationPage />} />
               <Route path="passenger-verifications/:userId" element={<PassengerVerificationPage />} />

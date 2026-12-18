@@ -19,7 +19,18 @@ export const DRIVER_VERIFICATION_STATUSES = [
   "rejected",
 ];
 
-export const VEHICLE_TYPES = ["car", "bike", "rickshaw"];
+export const VEHICLE_TYPES = ["suzuki", "hiace", "coaster"];
+
+export const VEHICLE_CAPACITY = Object.freeze({
+  suzuki: 6,
+  hiace: 10,
+  coaster: 22,
+});
+
+export const getVehicleCapacity = type =>
+  Object.prototype.hasOwnProperty.call(VEHICLE_CAPACITY, type)
+    ? VEHICLE_CAPACITY[type]
+    : null;
 
 // Website contact form topics.
 export const CONTACT_TOPICS = [

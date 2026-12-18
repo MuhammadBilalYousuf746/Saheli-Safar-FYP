@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Settings,
   Users,
+  Gauge,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,6 +22,7 @@ import PageEntrance from "../../shared/components/PageEntrance";
 const NAV_ITEMS = [
   { to: "/overview", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/drivers", label: "Drivers", icon: Car },
+  { to: "/vehicles", label: "Vehicles", icon: Gauge },
   { to: "/users", label: "Passengers", icon: Users },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
@@ -158,7 +160,7 @@ const Layout = () => {
 
         <nav className="sidebar-nav">
           {NAV_ITEMS.filter(
-            ({ to }) => to !== "/overview" || hasFullAdminAccess(admin)
+            ({ to }) => (to !== "/overview" && to !== "/vehicles") || hasFullAdminAccess(admin)
           ).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}

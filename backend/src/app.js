@@ -14,6 +14,7 @@ import passengerRoutes from "./modules/passenger/routes/passenger.routes.js";
 import driverRoutes from "./modules/driver/routes/driver.routes.js";
 import adminRoutes from "./modules/admin/routes/admin.routes.js";
 import contactRoutes from "./modules/contact/routes/contact.routes.js";
+import { createVehicleRoutes, createAdminVehicleRoutes } from "./modules/vehicle/vehicle.routes.js";
 import { createApiLimiter } from "./middlewares/rateLimiters.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
@@ -57,6 +58,8 @@ app.get("/api/health", (req, res) => {
 app.use("/api/passenger", passengerRoutes);
 app.use("/api/driver", driverRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/vehicle", createVehicleRoutes());
+app.use("/api/admin/vehicles", createAdminVehicleRoutes());
 
 app.use((req, res) => {
   return res.status(404).json({

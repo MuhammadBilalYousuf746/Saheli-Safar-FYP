@@ -11,6 +11,8 @@
     "recover-admin-password": "node scripts/recover-admin-password.js",
     "grant-admin-permission": "node scripts/grant-admin-permission.js",
     "migrate:fullname": "node scripts/migrate-fullname.js",
+    "migrate:vehicles": "node scripts/migrate-driver-vehicles.js",
+    "migrate:vehicles:dry-run": "node scripts/migrate-driver-vehicles.js --dry-run",
     "test": "node --test"
   },
   "keywords": [],

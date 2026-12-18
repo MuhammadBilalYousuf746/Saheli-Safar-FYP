@@ -11,6 +11,9 @@ export const useAdminListApi = (request) =>
 
       // GET /api/admin/users?role=&status=&page=&limit=
       listUsers: (query) => request("/admin/users", { query }),
+
+      // GET /api/admin/vehicles
+      listVehicles: (query) => request("/admin/vehicles", { query }),
     }),
     [request]
   );

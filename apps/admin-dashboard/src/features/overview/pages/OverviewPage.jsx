@@ -70,6 +70,11 @@ const OverviewPage = () => {
       tone: "error",
       to: "/users?status=suspended",
     },
+    {
+      label: "Vehicles",
+      value: stats.vehicles,
+      to: "/vehicles",
+    },
   ];
 
   return (

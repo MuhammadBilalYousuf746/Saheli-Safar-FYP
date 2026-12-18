@@ -9,13 +9,13 @@ import { useLanguage } from '../../../localization/LanguageProvider';
 import { errorKey } from '../../../localization/messages';
 import { useDriver } from '../context/DriverProvider';
 import { completeDriverProfile, loginDriver, registerDriver, resendDriverOTP, verifyDriverOTP } from '../services/driver-auth.api';
-import { formatCnic, parseLoginIdentifier, validateCnic, validateLicense, validatePassword, validateVehicle } from '../utils/validation';
+import { formatCnic, parseLoginIdentifier, validateCnic, validateLicense, validatePassword, validateVehicle, VEHICLE_TYPES, VEHICLE_CAPACITY } from '../utils/validation';
 import { colors as c } from '../../../theme/colors';
 
 const steps = ['personal', 'emailStep', 'documents', 'vehicle', 'secure'];
 const titles = ['join', 'inbox', 'identityTitle', 'vehicleTitle', 'passwordTitle'];
 const bodies = ['joinBody', 'inboxBody', 'identityBody', 'vehicleBody', 'passwordBody'];
-const initial = { fullName: '', email: '', phone: '', otp: '', cnic: '', licenseNumber: '', type: '', make: '', model: '', color: '', year: '', plateNumber: '', password: '', confirmPassword: '' };
+const initial = { fullName: '', email: '', phone: '', otp: '', cnic: '', licenseNumber: '', type: '', make: '', model: '', color: '', year: '', plateNumber: '', seatingCapacity: '', password: '', confirmPassword: '' };
 
 export default function AuthScreen({ registration = false }) {
   const { t, rtl } = useLanguage();
@@ -51,7 +51,15 @@ export default function AuthScreen({ registration = false }) {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => listener.remove();
   });
-  const vehicle = { type: form.type, make: form.make, model: form.model, color: form.color, year: Number(form.year), plateNumber: (form.plateNumber || '').toUpperCase() };
+  const vehicle = {
+    type: form.type,
+    make: form.make,
+    model: form.model,
+    color: form.color,
+    year: Number(form.year),
+    plateNumber: (form.plateNumber || '').toUpperCase(),
+    seatingCapacity: VEHICLE_CAPACITY[form.type],
+  };
   const errors = {};
   if (!registration) {
     if (!parseLoginIdentifier(form.identifier)) errors.identifier = 'invalidIdentifier';
@@ -116,7 +124,8 @@ export default function AuthScreen({ registration = false }) {
     </> : step === 2 ? <>
       {field('cnic', 'cnic', { ltr: true, keyboardType: 'number-pad', maxLength: 15, placeholder: '00000-0000000-0', onChangeText: (v) => update('cnic')(formatCnic(v)) })}{field('licenseNumber', 'license', { ltr: true, autoCapitalize: 'characters', maxLength: 20 })}<Notice>{t('private')}</Notice>
     </> : step === 3 ? <>
-      <Copy style={{ marginBottom: 10 }}>{t('type')}</Copy><Row style={{ gap: 8, marginBottom: 20 }}>{['car', 'bike', 'rickshaw'].map((type) => <Pressable key={type} disabled={busy} accessibilityRole="radio" accessibilityState={{ selected: form.type === type }} accessibilityLabel={t(type)} onPress={() => update('type')(type)} style={{ flex: 1, minHeight: 90, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: form.type === type ? c.primary : c.border, backgroundColor: form.type === type ? c.primarySoft : c.white, alignItems: 'center', justifyContent: 'center' }}><DriveIcon name="vehicle" /><Copy small style={{ textAlign: 'center' }}>{t(type)}</Copy></Pressable>)}</Row>
+      <Copy style={{ marginBottom: 10 }}>{t('type')}</Copy><Row style={{ gap: 8, marginBottom: 12 }}>{VEHICLE_TYPES.map((option) => <Pressable key={option.value} disabled={busy} accessibilityRole="radio" accessibilityState={{ selected: form.type === option.value }} accessibilityLabel={`${option.label} — ${option.capacity} Seater`} onPress={() => update('type')(option.value)} style={{ flex: 1, minHeight: 90, padding: 8, borderRadius: 18, borderWidth: 1.5, borderColor: form.type === option.value ? c.primary : c.border, backgroundColor: form.type === option.value ? c.primarySoft : c.white, alignItems: 'center', justifyContent: 'center' }}><DriveIcon name="vehicle" /><Copy small style={{ textAlign: 'center' }}>{option.label}</Copy><Copy small muted style={{ textAlign: 'center', marginTop: 4 }}>{option.capacity} Seater</Copy></Pressable>)}</Row>
+      {form.type && <Card style={{ marginBottom: 12 }}><Copy small muted>{t('seatingCapacity')}</Copy><Copy style={{ fontFamily: 'DM_Sans_Bold', marginTop: 4 }}>{VEHICLE_CAPACITY[form.type]} passenger seats</Copy></Card>}
       {submitted && errors.type && <Notice error>{t(errors.type)}</Notice>}
       {['make', 'model', 'color', 'year', 'plateNumber'].map((key) => field(key, key === 'plateNumber' ? 'plate' : key, { ltr: ['year', 'plateNumber'].includes(key), keyboardType: key === 'year' ? 'number-pad' : 'default', maxLength: key === 'year' ? 4 : key === 'plateNumber' ? 15 : key === 'color' ? 30 : 40 }))}
     </> : <>

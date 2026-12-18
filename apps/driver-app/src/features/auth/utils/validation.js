@@ -6,10 +6,16 @@
 // ==========================================
 
 export const VEHICLE_TYPES = [
-  { value: "car", label: "Car" },
-  { value: "bike", label: "Bike" },
-  { value: "rickshaw", label: "Rickshaw" },
+  { value: "suzuki", label: "Suzuki", capacity: 6 },
+  { value: "hiace", label: "Hiace", capacity: 10 },
+  { value: "coaster", label: "Coaster", capacity: 22 },
 ];
+
+export const VEHICLE_CAPACITY = Object.freeze({
+  suzuki: 6,
+  hiace: 10,
+  coaster: 22,
+});
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -55,7 +61,7 @@ export const validateLicense = (value) =>
     ? ""
     : "Enter a valid license number (5-20 letters, numbers or dashes).";
 
-export const validateVehicle = ({ type, make, model, color, year, plateNumber }) => {
+export const validateVehicle = ({ type, make, model, color, year, plateNumber, seatingCapacity }) => {
   const errors = {};
   const currentYear = new Date().getFullYear();
   const yearNumber = Number(year);
@@ -86,6 +92,11 @@ export const validateVehicle = ({ type, make, model, color, year, plateNumber })
 
   if (!/^[A-Z0-9 -]{2,15}$/.test(plateNumber.trim().toUpperCase())) {
     errors.plateNumber = "Enter a valid plate number, e.g. LEA-1234.";
+  }
+
+  if (seatingCapacity !== undefined &&
+      Number(seatingCapacity) !== VEHICLE_CAPACITY[type]) {
+    errors.seatingCapacity = "Seating capacity is fixed by the vehicle type.";
   }
 
   return errors;

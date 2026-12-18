@@ -20,6 +20,7 @@ import AdminAccessAudit from "../models/admin-access-audit.model.js";
 import AdminAccessLock from "../models/admin-access-lock.model.js";
 import AdminEmailChange from "../models/admin-email-change.model.js";
 import AdminManagementAudit from "../models/admin-management-audit.model.js";
+import Vehicle from "../../vehicle/models/vehicle.model.js";
 
 const USER_LIST_FIELDS =
   "fullName phone email role status isEmailVerified lastLoginAt createdAt";
@@ -866,7 +867,7 @@ export const deactivateAdminAccount = async ({
 // ==========================================
 
 export const getAdminOverview = async () => {
-  const [pending, approved, rejected, passengers, drivers, suspended] =
+  const [pending, approved, rejected, passengers, drivers, suspended, vehicleCounts] =
     await Promise.all([
       listDrivers({ verificationStatus: "pending", page: 1, limit: 5 }),
       listDrivers({ verificationStatus: "approved", page: 1, limit: 1 }),
@@ -874,7 +875,21 @@ export const getAdminOverview = async () => {
       listUsers({ role: "passenger", page: 1, limit: 1 }),
       listUsers({ role: "driver", page: 1, limit: 1 }),
       listUsers({ status: "suspended", page: 1, limit: 1 }),
+      Vehicle.aggregate([
+        { $group: { _id: "$verificationStatus", count: { $sum: 1 } } },
+      ]),
     ]);
+
+  const vehicleStats = {
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    total: 0,
+  };
+  for (const row of vehicleCounts) {
+    if (row._id in vehicleStats) vehicleStats[row._id] = row.count;
+    vehicleStats.total += row.count;
+  }
 
   return {
     stats: {
@@ -884,6 +899,10 @@ export const getAdminOverview = async () => {
       passengers: passengers.pagination.total,
       drivers: drivers.pagination.total,
       suspended: suspended.pagination.total,
+      vehicles: vehicleStats.total,
+      vehiclePending: vehicleStats.pending,
+      vehicleApproved: vehicleStats.approved,
+      vehicleRejected: vehicleStats.rejected,
     },
     recentPending: pending.drivers.map((driver) => ({
       id: driver.id,
