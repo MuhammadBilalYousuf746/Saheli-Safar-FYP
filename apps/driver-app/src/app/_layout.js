@@ -21,7 +21,7 @@ function Routes() {
   return <><StatusBar style="dark" /><Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: c.background } }}>
     <Stack.Screen name="index" />
     <Stack.Protected guard={!session}><Stack.Screen name="login" /><Stack.Screen name="register" /></Stack.Protected>
-    <Stack.Protected guard={!!session}><Stack.Screen name="(driver)" />{['verification', 'trip-details', 'roster', 'qr', 'gps', 'history', 'notifications', 'performance'].map((name) => <Stack.Screen key={name} name={name} />)}</Stack.Protected>
+    <Stack.Protected guard={!!session}><Stack.Screen name="(driver)" />{['verification', 'trip-details', 'roster', 'qr', 'gps', 'history', 'notifications', 'performance'].map((name) => <Stack.Screen key={name} name={name} />)}<Stack.Screen name="trip/[tripId]" /><Stack.Screen name="scan/[tripId]" /></Stack.Protected>
   </Stack></>;
 }
 export default function RootLayout() { return <SafeAreaProvider><LanguageProvider><DriverProvider><Routes /></DriverProvider></LanguageProvider></SafeAreaProvider>; }

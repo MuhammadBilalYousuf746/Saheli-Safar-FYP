@@ -21,6 +21,13 @@ export const PUBLIC_ERROR_CODES = new Set([
   "ALREADY_BOOKED",
   "IDEMPOTENCY_KEY_REUSED",
   "BOOKING_NOT_CANCELLABLE",
+  // Trip lifecycle and QR boarding (SRS 4.31, 4.32)
+  "DRIVER_NOT_APPROVED",
+  "BOARDING_NOT_OPEN",
+  "TICKET_INVALID",
+  "TICKET_WRONG_TRIP",
+  "TICKET_EXPIRED",
+  "ALREADY_CHECKED_IN",
 ]);
 
 // `data` is a small object of non-sensitive values the client may use, such

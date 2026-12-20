@@ -30,6 +30,9 @@ import { createBookingSchema } from "../src/modules/booking/validators/booking.v
 import { addDays, toKarachiDate } from "../src/modules/transport/transport-time.js";
 import { getAdminOverview } from "../src/modules/admin/services/admin.service.js";
 
+// Test-only signing key for QR tickets (4.32).
+process.env.QR_TICKET_SECRET = "test-qr-ticket-secret-0123456789abcdef";
+
 let mongo;
 const MODELS = [User, PassengerProfile, DriverProfile, Vehicle, Route, Stop, Schedule, Trip, Booking];
 

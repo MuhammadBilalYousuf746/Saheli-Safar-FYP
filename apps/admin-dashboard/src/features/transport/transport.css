@@ -13,7 +13,9 @@
 .transport-hint { padding: 10px 12px; border: 1px dashed var(--primary-light); border-radius: var(--radius-sm); background: var(--accent-light); color: var(--primary-dark); font-size: 12px; }
 
 /* Map */
-.route-map { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); }
+/* isolation: Leaflet's panes (z-index 400) and controls (1000) stay inside the
+   map box, so dialogs (z-index 50) and the sticky header open above the map. */
+.route-map { position: relative; isolation: isolate; z-index: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); }
 .route-map.is-placing .leaflet-container { cursor: crosshair; }
 .route-map .leaflet-container { font-family: inherit; }
 .route-map-stop {

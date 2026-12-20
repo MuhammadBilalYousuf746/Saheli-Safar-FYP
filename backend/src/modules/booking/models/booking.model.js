@@ -1,6 +1,11 @@
+import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 
 import { MAX_TRIP_SEATS } from "../../transport/models/trip.model.js";
+
+// Secret part of a QR boarding ticket (SRS 4.32): 128 random bits, so a
+// ticket cannot be guessed from the booking id. Never sent to admins or drivers.
+export const newTicketCode = () => randomBytes(16).toString("hex");
 
 // A passenger's seat reservation on a trip (SRS 4.6, 4.29, 4.30).
 //
@@ -56,8 +61,15 @@ const bookingSchema = new mongoose.Schema(
     // same key returns this booking instead of creating another.
     idempotencyKey: { type: String, required: true, trim: true, minlength: 8, maxlength: 100, immutable: true },
 
+    // QR ticket secret (4.32). Bookings made before Phase 4 get one on first read.
+    ticketCode: { type: String, default: newTicketCode },
+
     checkedInAt: { type: Date, default: null },
+    // Driver (User) who checked the passenger in.
+    checkedInBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     completedAt: { type: Date, default: null },
+    // Set when boarding closed without a check-in (4.30).
+    noShowAt: { type: Date, default: null },
 
     cancelledAt: { type: Date, default: null },
     cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

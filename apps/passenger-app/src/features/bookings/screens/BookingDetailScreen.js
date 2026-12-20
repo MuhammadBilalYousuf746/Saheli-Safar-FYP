@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import ScreenContainer from "../../../components/ScreenContainer";
@@ -11,6 +11,10 @@ import { DetailHeader, StatePanel, StatusPill, ui } from "../../explore/componen
 import { formatClock, formatRupees, formatTripDate } from "../../explore/services/transport.api";
 import { BOOKING_STATUS, cancelBooking, getBooking } from "../services/booking.api";
 import { DetailRow, PrimaryButton, SecondaryButton } from "../components/BookingUI";
+import QrTicket from "../components/QrTicket";
+
+// While boarding is open, refresh so a scanned ticket turns into "Checked in".
+const BOARDING_REFRESH_MS = 15000;
 
 const cancelledBy = (booking) => {
   if (booking.cancelledByRole === "passenger") return "You cancelled this booking.";
@@ -20,7 +24,7 @@ const cancelledBy = (booking) => {
 };
 
 // SRS 4.6 confirmation (REQ-046) and 4.7 cancellation with confirmation
-// (REQ-052). The QR ticket (4.8) is added with secure boarding in Phase 4.
+// (REQ-052), and the QR boarding ticket (4.8, 4.32).
 export default function BookingDetailScreen() {
   const router = useRouter();
   const { bookingId, created } = useLocalSearchParams();
@@ -33,6 +37,12 @@ export default function BookingDetailScreen() {
   const [cancelError, setCancelError] = useState("");
 
   const booking = updated && updated.id === loaded?.id ? updated : loaded;
+  const boarding = booking?.status === "confirmed" && booking?.trip?.tripStatus === "boarding";
+  useEffect(() => {
+    if (!boarding) return undefined;
+    const timer = setInterval(reload, BOARDING_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [boarding, reload]);
   const back = () => backOrReplace(router, "/(passenger)/bookings");
 
   if (!booking) {
@@ -111,9 +121,27 @@ export default function BookingDetailScreen() {
       <DetailRow icon="steering-wheel" label="Driver" value={booking.driver?.fullName || "To be assigned"} last />
     </View>
 
+    {booking.ticket && <QrTicket value={booking.ticket} seatNumber={booking.seatNumber}
+      validText={booking.ticketValidFrom && booking.ticketValidUntil ? `Valid ${formatClock(booking.ticketValidFrom)} – ${formatClock(booking.ticketValidUntil)}` : ""} />}
+
+    {boarding && <View accessibilityLiveRegion="polite" style={styles.boarding}>
+      <SaheliIcon name="bus" size={22} color={colors.warning} />
+      <Text style={[ui.body, { flex: 1 }]}>Boarding has started. Go to {booking.pickupStop.stopName} and show your ticket to the driver.</Text>
+    </View>}
+
+    {booking.status === "checked-in" && <View accessibilityLiveRegion="polite" style={styles.success}>
+      <SaheliIcon name="check-circle" size={24} color={colors.success} />
+      <Text style={[ui.body, { flex: 1 }]}>You are checked in. Have a safe journey to {booking.dropoffStop.stopName}.</Text>
+    </View>}
+
+    {booking.status === "no-show" && <View style={styles.cancelled}>
+      <SaheliIcon name="warning-circle" size={22} color={colors.warning} />
+      <Text style={[ui.body, { flex: 1 }]}>The trip left without a check-in for this booking, so it was marked as missed.</Text>
+    </View>}
+
     {booking.status === "confirmed" && <View style={styles.note}>
       <SaheliIcon name="info" size={20} color={colors.textMuted} />
-      <Text style={[ui.meta, { flex: 1 }]}>Check the plate number before boarding. Your QR boarding ticket will appear on this screen once QR boarding is switched on.</Text>
+      <Text style={[ui.meta, { flex: 1 }]}>Check the plate number before boarding. The driver scans your ticket to check you in; it works only for this trip.</Text>
     </View>}
 
     {booking.canCancel && !confirming && <SecondaryButton label="Cancel booking" icon="x" onPress={() => { setConfirming(true); setCancelError(""); }} />}
@@ -147,6 +175,7 @@ const styles = StyleSheet.create({
   seatNumber: { color: colors.signature, fontFamily: "Inter_700Bold", fontSize: 40, lineHeight: 46 },
   journey: { flex: 1, gap: 2 },
   note: { flexDirection: "row", gap: 10 },
+  boarding: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: colors.warningSurface },
   confirm: { gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.error },
   error: { color: colors.error, fontFamily: "Inter_500Medium", fontSize: 13, lineHeight: 20 },
 });

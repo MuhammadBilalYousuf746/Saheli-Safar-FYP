@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
-import Booking, { ACTIVE_BOOKING_STATUSES, canTransition } from "../models/booking.model.js";
+import Booking, { ACTIVE_BOOKING_STATUSES, canTransition, newTicketCode } from "../models/booking.model.js";
+import { signTicket, ticketWindow } from "../ticket.js";
 import User from "../../auth/models/user.model.js";
 import PassengerProfile from "../../passenger/models/passenger.model.js";
 import Route from "../../transport/models/route.model.js";
@@ -23,10 +24,12 @@ import { toKarachiTime } from "../../transport/transport-time.js";
 //     only a "confirmed" booking can be cancelled, so a seat is released at
 //     most once (REQ-203, REQ-204, REQ-207).
 //
-// QR tickets (4.32) are added in Phase 4 and the waitlist (4.9) later; a
-// full trip currently answers "no seats available".
+// QR tickets (4.32) are shown while the booking can still board; the
+// waitlist (4.9) comes later, so a full trip answers "no seats available".
 
 const PASSENGER_CANCELLABLE_TRIP_STATUSES = ["scheduled"];
+// A ticket is shown only while it can still be scanned (4.32).
+const TICKET_TRIP_STATUSES = ["scheduled", "boarding"];
 
 const assertId = (id, label, status = 404) => {
   if (!mongoose.isObjectIdOrHexString(id)) throw createError(`${label} not found.`, status);
@@ -50,6 +53,20 @@ export const isPassengerCancellable = (booking, trip, now = new Date()) =>
   booking.status === "confirmed" &&
   PASSENGER_CANCELLABLE_TRIP_STATUSES.includes(trip?.tripStatus) &&
   (!trip?.departureAt || new Date(trip.departureAt) > now);
+
+// The signed QR ticket and its validity window (4.8, 4.32), only while the
+// booking can still board; otherwise no usable code is shown (REQ: 4.8 Alt A).
+const passengerTicket = (booking, trip, departureAt) => {
+  if (booking.status !== "confirmed" || !booking.ticketCode || !TICKET_TRIP_STATUSES.includes(trip?.tripStatus)) {
+    return { ticket: null, ticketValidFrom: null, ticketValidUntil: null };
+  }
+  const { validFrom, validUntil } = ticketWindow(departureAt);
+  return {
+    ticket: signTicket({ bookingId: booking._id.toString(), tripId: idOf(booking.trip), ticketCode: booking.ticketCode }),
+    ticketValidFrom: toKarachiTime(validFrom),
+    ticketValidUntil: toKarachiTime(validUntil),
+  };
+};
 
 export const toPassengerBookingDto = (booking, now = new Date()) => {
   const trip = booking.trip && booking.trip.tripStatus ? booking.trip : null;
@@ -77,6 +94,10 @@ export const toPassengerBookingDto = (booking, now = new Date()) => {
     vehicle: vehicle ? { typeLabel: vehicle.type, make: vehicle.make, model: vehicle.model, color: vehicle.color, plateNumber: vehicle.plateNumber } : null,
     driver: driver ? { fullName: driver.user.fullName } : null,
     canCancel: isPassengerCancellable(booking, trip, now),
+    ...passengerTicket(booking, trip, departureAt),
+    checkedInAt: booking.checkedInAt || null,
+    completedAt: booking.completedAt || null,
+    noShowAt: booking.noShowAt || null,
     cancelledAt: booking.cancelledAt,
     cancelledByRole: booking.cancelledByRole,
     cancellationReason: booking.cancellationReason,
@@ -329,6 +350,12 @@ export const getPassengerBooking = async (passengerId, bookingId, now = new Date
   // REQ-059: a passenger only ever sees her own bookings.
   const booking = await populatePassengerBooking(Booking.findOne({ _id: bookingId, passenger: passengerId })).lean();
   if (!booking) throw createError("Booking not found.", 404);
+  if (!booking.ticketCode && booking.status === "confirmed") {
+    // Bookings made before QR tickets existed get their ticket now.
+    const code = newTicketCode();
+    await Booking.updateOne({ _id: booking._id, ticketCode: { $in: [null, ""] } }, { $set: { ticketCode: code } });
+    booking.ticketCode = (await Booking.findById(booking._id).select("ticketCode").lean())?.ticketCode || null;
+  }
   return toPassengerBookingDto(booking, now);
 };
 

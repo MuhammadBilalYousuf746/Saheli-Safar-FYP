@@ -60,8 +60,15 @@ const vehicleSchema = new mongoose.Schema(
       required: true,
       validate: {
         validator: function (value) {
-          return Number.isSafeInteger(value) &&
-            value === getVehicleCapacity(this.type);
+          // In update validators (findOneAndUpdate with runValidators) "this"
+          // is the Query, not the document: read the type being set instead.
+          const type = this instanceof mongoose.Query
+            ? (this.getUpdate()?.$set?.type ?? this.getUpdate()?.type)
+            : this.type;
+          // An update that does not change the type cannot be checked here;
+          // the vehicle service derives the capacity from the stored type.
+          if (type === undefined && this instanceof mongoose.Query) return Number.isSafeInteger(value);
+          return Number.isSafeInteger(value) && value === getVehicleCapacity(type);
         },
         message: "Seating capacity must match the fixed capacity of the selected vehicle type.",
       },

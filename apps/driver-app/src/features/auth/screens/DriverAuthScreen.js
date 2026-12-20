@@ -25,6 +25,9 @@ export default function AuthScreen({ registration = false }) {
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The server's own words when no specific translation fits, so the real
+  // reason is visible instead of only "could not be completed".
+  const [errorDetail, setErrorDetail] = useState('');
   const [notice, setNotice] = useState('');
   // Server errors shown under the field they concern (message keys).
   const [serverErrors, setServerErrors] = useState({});
@@ -93,7 +96,7 @@ export default function AuthScreen({ registration = false }) {
     if (locked.current) return;
     setSubmitted(!resend);
     if (!resend && Object.keys(errors).length) return;
-    locked.current = true; setBusy(true); setError(''); setNotice(''); setServerErrors({});
+    locked.current = true; setBusy(true); setError(''); setErrorDetail(''); setNotice(''); setServerErrors({});
     try {
       if (!registration) {
         const result = await loginDriver({ ...parseLoginIdentifier(form.identifier), password: form.password });
@@ -115,7 +118,11 @@ export default function AuthScreen({ registration = false }) {
       // Field problems go under the field; the rest in the notice above the form.
       const fieldError = (!resend && (step <= 1 || !registration)) ? fieldErrorKey(err, context) : null;
       if (fieldError) setServerErrors({ [fieldError.field]: fieldError.key });
-      else setError(errorKey(err, context));
+      else {
+        const key = errorKey(err, context);
+        setError(key);
+        setErrorDetail(key === 'serverError' && err.status && err.message ? err.message : '');
+      }
       if (registration && step === 4 && (err.status === 401 || err.status === 403)) { setStep(1); setDraft((old) => ({ ...old, onboardingToken: null })); }
     } finally { locked.current = false; setBusy(false); }
   };
@@ -126,7 +133,7 @@ export default function AuthScreen({ registration = false }) {
     {registration && <View style={{ marginBottom: 14 }}><Row style={{ justifyContent: 'space-between' }}><Copy small style={{ color: c.primary }}>{t(steps[step])}</Copy><Copy small muted>{t('step')} {step + 1} {t('of')} 5</Copy></Row><Row style={{ marginTop: 8, gap: 5 }}>{steps.map((key, i) => <View key={key} style={{ flex: 1, height: 4, borderRadius: 4, backgroundColor: i <= step ? c.primary : c.border }} />)}</Row></View>}
     <DriveArtwork compact={registration} variant={registration && [1, 2, 4].includes(step) ? 'review' : 'journey'} />
     <View style={{ marginTop: 14, marginBottom: 25 }}><Copy title>{t(registration ? titles[step] : 'welcome')}</Copy><Copy muted style={{ marginTop: 8 }}>{t(registration ? bodies[step] : 'welcomeBody')}</Copy></View>
-    {!!error && <Notice error>{t(error)}</Notice>}{!!notice && <Notice>{t(notice)}</Notice>}
+    {!!error && <Notice error>{t(error)}{errorDetail ? `\n${t('serverSaid')}: ${errorDetail}` : ''}</Notice>}{!!notice && <Notice>{t(notice)}</Notice>}
     {!registration ? <>{field('identifier', 'identifier', { ltr: true, autoCapitalize: 'none', autoComplete: 'username', keyboardType: 'email-address', placeholder: 'you@example.com' })}{field('password', 'password', { secret: true, autoCapitalize: 'none', autoComplete: 'current-password', onSubmitEditing: () => run() })}</> : step === 0 ? <>
       {field('fullName', 'name', { autoComplete: 'name', maxLength: 80 })}{field('email', 'email', { ltr: true, keyboardType: 'email-address', autoCapitalize: 'none', autoComplete: 'email', maxLength: 254, placeholder: 'you@example.com' })}{field('phone', 'phone', { ltr: true, keyboardType: 'phone-pad', placeholder: '+92 3001234567', maxLength: 10, onChangeText: (v) => update('phone')(v.replace(/\D/g, '').replace(/^0/, '').slice(0, 10)) })}
     </> : step === 1 ? <>

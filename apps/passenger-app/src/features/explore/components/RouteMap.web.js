@@ -60,7 +60,7 @@ export default function RouteMap({ stops = [], path = [], height = 240 }) {
   const points = useMemo(() => [...stops.map((stop) => [stop.latitude, stop.longitude]), ...line], [stops, line]);
 
   return <div className="saheli-route-map" role="region" aria-label="Map of route stops"
-    style={{ height, borderRadius: 18, overflow: "hidden", border: "1px solid #44364E", position: "relative" }}>
+    style={{ height, borderRadius: 18, overflow: "hidden", border: "1px solid #44364E", position: "relative", isolation: "isolate", zIndex: 0 }}>
     <MapContainer center={KARACHI} zoom={12} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
       {/* OpenStreetMap requires a Referer (tile usage policy). */}
       <TileLayer

@@ -43,6 +43,11 @@ export const parseBooking = (booking) => ({
   } : null,
   driver: booking?.driver?.fullName ? { fullName: text(booking.driver.fullName) } : null,
   canCancel: booking?.canCancel === true,
+  // QR boarding ticket text (SRS 4.32); null once it can no longer be used.
+  ticket: typeof booking?.ticket === "string" && booking.ticket.startsWith("SAHELI-TICKET:") ? booking.ticket : null,
+  ticketValidFrom: booking?.ticketValidFrom ? text(booking.ticketValidFrom) : null,
+  ticketValidUntil: booking?.ticketValidUntil ? text(booking.ticketValidUntil) : null,
+  checkedInAt: booking?.checkedInAt ? text(booking.checkedInAt) : null,
   cancelledByRole: booking?.cancelledByRole ? text(booking.cancelledByRole) : null,
   cancellationReason: booking?.cancellationReason ? text(booking.cancellationReason) : null,
 });

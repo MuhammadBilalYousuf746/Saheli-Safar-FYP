@@ -30,7 +30,7 @@ export const messages = {
   homeBody: ['Your scheduled journeys, all in one place.', 'آپ کے مقررہ سفر، ایک ہی جگہ۔'], verification: ['Verification status', 'تصدیق کی صورتحال'],
   pending: ['Pending review', 'جائزے کا انتظار'], approved: ['Approved', 'منظور شدہ'], rejected: ['Rejected', 'مسترد'], unknown: ['Status unavailable', 'صورتحال دستیاب نہیں'],
   pendingTitle: ['Your next chapter is under review.', 'آپ کے نئے سفر کی درخواست زیرِ جائزہ ہے۔'], pendingBody: ['Our team will review your identity, licence and vehicle. Refresh to see the latest decision.', 'ہماری ٹیم آپ کی شناخت، لائسنس اور گاڑی کا جائزہ لے گی۔ تازہ فیصلہ دیکھنے کے لیے ریفریش کریں۔'],
-  approvedTitle: ['Your application is approved.', 'آپ کی درخواست منظور ہو گئی ہے۔'], approvedBody: ['Your driver application has been approved. Scheduled trip operations will be available in a future release.', 'آپ کی ڈرائیور درخواست منظور ہو گئی ہے۔ مقررہ سفر کی سہولت آئندہ ورژن میں دستیاب ہو گی۔'],
+  approvedTitle: ['Your application is approved.', 'آپ کی درخواست منظور ہو گئی ہے۔'], approvedBody: ['Your driver application has been approved. Trips the administrator assigns to you appear on your home screen and under Trips.', 'آپ کی ڈرائیور درخواست منظور ہو گئی ہے۔ منتظم جو سفر آپ کو دیں گے وہ ہوم اسکرین اور سفر کے حصے میں نظر آئیں گے۔'],
   rejectedTitle: ['Your application needs attention.', 'آپ کی درخواست پر توجہ درکار ہے۔'], rejectedBody: ['Review the decision below. In-app corrections are not available yet; contact the Saheli Safar team.', 'نیچے دیا گیا فیصلہ دیکھیں۔ ایپ میں ترمیم ابھی دستیاب نہیں؛ سہیلی سفر کی ٹیم سے رابطہ کریں۔'],
   unknownBody: ['Refresh your profile to confirm the latest verification status.', 'تازہ تصدیقی صورتحال معلوم کرنے کے لیے پروفائل ریفریش کریں۔'], reason: ['Review note', 'جائزے کی وجہ'], reviewed: ['Review date', 'جائزے کی تاریخ'],
   refresh: ['Refresh status', 'صورتحال ریفریش کریں'], retry: ['Try again', 'دوبارہ کوشش کریں'], logout: ['Log out', 'لاگ آؤٹ'],
@@ -56,7 +56,38 @@ export const messages = {
   accountIncomplete: ['Your registration is not complete. Register again with the same email and mobile number.', 'آپ کی رجسٹریشن مکمل نہیں۔ اسی ای میل اور موبائل نمبر سے دوبارہ رجسٹر کریں۔'],
   accountSuspended: ['Your account is suspended. Please contact support.', 'آپ کا اکاؤنٹ معطل ہے۔ براہِ کرم سپورٹ سے رابطہ کریں۔'],
   accountInactive: ['Your account is not active yet.', 'آپ کا اکاؤنٹ ابھی فعال نہیں۔'],
+  emailFailed: ['The verification email could not be sent. Please try again in a minute.', 'تصدیقی ای میل نہیں بھیجی جا سکی۔ ایک منٹ بعد دوبارہ کوشش کریں۔'],
+  serverSaid: ['Server message', 'سرور کا پیغام'],
   languageSave: ['Language changed for this session. Your device could not save the preference.', 'اس سیشن کی زبان بدل گئی ہے۔ آلہ ترجیح محفوظ نہیں کر سکا۔'],
+  // Trip operations and QR boarding (SRS 4.16 – 4.18, 4.31, 4.32)
+  upcoming: ['Upcoming', 'آنے والے'], past: ['Past', 'گزشتہ'], today: ['Today', 'آج'], tomorrow: ['Tomorrow', 'کل'],
+  noUpcomingTrips: ['No trips assigned yet', 'ابھی کوئی سفر مقرر نہیں'], noUpcomingTripsBody: ['When the administrator assigns you a trip, it appears here with its route, time and passengers.', 'جب منتظم آپ کو کوئی سفر دے گا تو وہ روٹ، وقت اور مسافروں کے ساتھ یہاں نظر آئے گا۔'],
+  noPastTrips: ['No past trips', 'کوئی گزشتہ سفر نہیں'], noPastTripsBody: ['Completed and cancelled trips appear here.', 'مکمل اور منسوخ شدہ سفر یہاں نظر آئیں گے۔'],
+  nextTrip: ['Your next trip', 'آپ کا اگلا سفر'], viewTrip: ['Open trip', 'سفر کھولیں'], allTrips: ['All trips', 'تمام سفر'],
+  tripLoadError: ['Trips could not be loaded.', 'سفر لوڈ نہیں ہو سکے۔'], tripNotFound: ['This trip is not assigned to you.', 'یہ سفر آپ کو مقرر نہیں۔'],
+  notApprovedTrips: ['Trips are available once your application is approved.', 'درخواست منظور ہونے کے بعد سفر دستیاب ہوں گے۔'],
+  status_scheduled: ['Scheduled', 'مقررہ'], status_boarding: ['Boarding', 'سوار ہو رہے ہیں'], 'status_in-progress': ['In progress', 'سفر جاری'], status_completed: ['Completed', 'مکمل'], status_cancelled: ['Cancelled', 'منسوخ'],
+  booking_confirmed: ['Waiting', 'انتظار میں'], 'booking_checked-in': ['Checked in', 'سوار ہو گئیں'], booking_completed: ['Completed', 'مکمل'], 'booking_no-show': ['Missed', 'نہیں آئیں'],
+  departs: ['Departs', 'روانگی'], arrives: ['Arrives about', 'پہنچنے کا اندازہ'], seatsBooked: ['seats booked', 'نشستیں بک'], seat: ['Seat', 'نشست'],
+  passengers: ['Passengers', 'مسافر'], stops: ['Stops', 'اسٹاپ'], noPassengers: ['No passengers have booked this trip yet.', 'ابھی اس سفر پر کسی مسافر نے بکنگ نہیں کی۔'],
+  waitingCount: ['waiting', 'انتظار میں'], checkedInCount: ['checked in', 'سوار'], noShowCount: ['missed', 'نہیں آئیں'],
+  startBoarding: ['Start boarding', 'سوار کرنا شروع کریں'], boardingOpensAt: ['Boarding opens at', 'سوار ہونا شروع ہو گا'], boardingStarted: ['Boarding started. Booking is now closed.', 'سوار ہونا شروع ہو گیا۔ بکنگ بند ہو گئی ہے۔'],
+  scanTickets: ['Scan tickets', 'ٹکٹ اسکین کریں'], checkIn: ['Check in', 'سوار کریں'], checkInConfirm: ['Check in without scanning? Only do this after confirming the passenger\'s name and seat.', 'اسکین کے بغیر سوار کریں؟ صرف مسافر کا نام اور نشست تصدیق کرنے کے بعد کریں۔'],
+  startTrip: ['Start trip', 'سفر شروع کریں'], startTripConfirm: ['Start the trip now? Boarding closes, and passengers who have not checked in will be marked as missed.', 'سفر ابھی شروع کریں؟ سوار ہونا بند ہو جائے گا اور جو مسافر سوار نہیں ہوئیں انہیں غیر حاضر لکھا جائے گا۔'],
+  completeTrip: ['Complete trip', 'سفر مکمل کریں'], completeTripConfirm: ['Mark this trip as completed? Do this when the last passenger has been dropped off.', 'اس سفر کو مکمل کریں؟ آخری مسافر کو اتارنے کے بعد ایسا کریں۔'],
+  confirm: ['Confirm', 'تصدیق کریں'], cancel: ['Cancel', 'منسوخ کریں'], tripStarted: ['Trip started.', 'سفر شروع ہو گیا۔'], tripCompleted: ['Trip completed. Thank you, Captain.', 'سفر مکمل ہو گیا۔ شکریہ، کیپٹن۔'],
+  tripCancelledNote: ['This trip was cancelled.', 'یہ سفر منسوخ کر دیا گیا۔'],
+  scanTitle: ['Scan boarding tickets', 'سوار ہونے کے ٹکٹ اسکین کریں'], scanHint: ['Point the camera at the passenger\'s QR ticket.', 'کیمرا مسافر کے کیو آر ٹکٹ کی طرف کریں۔'],
+  cameraNeeded: ['Camera access is needed to scan tickets.', 'ٹکٹ اسکین کرنے کے لیے کیمرے کی اجازت درکار ہے۔'], allowCamera: ['Allow camera', 'کیمرے کی اجازت دیں'],
+  cameraDenied: ['Camera access is off. Turn it on in your phone settings, or check passengers in from the roster.', 'کیمرے کی اجازت بند ہے۔ فون کی سیٹنگز میں اجازت دیں، یا فہرست سے مسافروں کو سوار کریں۔'],
+  cameraError: ['The camera could not start. Check passengers in from the roster instead.', 'کیمرا شروع نہیں ہو سکا۔ اس کی بجائے فہرست سے مسافروں کو سوار کریں۔'],
+  checking: ['Checking ticket…', 'ٹکٹ چیک ہو رہا ہے…'], checkedIn: ['Checked in', 'سوار ہو گئیں'], scanNext: ['Scan next ticket', 'اگلا ٹکٹ اسکین کریں'], backToTrip: ['Back to trip', 'سفر پر واپس جائیں'],
+  ticketInvalid: ['This ticket is not valid. Ask the passenger to open her booking in the Saheli Safar app.', 'یہ ٹکٹ درست نہیں۔ مسافر سے کہیں کہ سہیلی سفر ایپ میں اپنی بکنگ کھولیں۔'],
+  ticketWrongTrip: ['This ticket is for a different trip. Do not board this passenger.', 'یہ ٹکٹ کسی اور سفر کا ہے۔ اس مسافر کو سوار نہ کریں۔'],
+  ticketExpired: ['This ticket is outside its valid time (30 minutes before to 15 minutes after departure).', 'یہ ٹکٹ اپنے درست وقت سے باہر ہے (روانگی سے ۳۰ منٹ پہلے سے ۱۵ منٹ بعد تک)۔'],
+  alreadyCheckedIn: ['This passenger is already checked in.', 'یہ مسافر پہلے ہی سوار ہو چکی ہیں۔'],
+  boardingClosed: ['Boarding is not open for this trip.', 'اس سفر کے لیے سوار ہونا کھلا نہیں۔'],
+  tripChanged: ['This trip was just changed. It has been refreshed.', 'یہ سفر ابھی تبدیل ہوا ہے۔ تازہ کر دیا گیا ہے۔'],
 };
 
 export function translate(language, key) {
@@ -86,6 +117,7 @@ export function fieldErrorKey(error, context) {
 export function errorKey(error, context) {
   if (!error.status) return 'network';
   if (error.status === 429) return 'rateLimit';
+  if (error.status === 502) return 'emailFailed';
   if (error.status === 409) return 'duplicate';
   if (context === 'login' && error.status === 401) return 'invalidCredentials';
   if (context === 'otp' && error.status < 500) return 'otpError';

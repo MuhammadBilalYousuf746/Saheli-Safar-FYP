@@ -7,6 +7,7 @@ import DriveIcon from '../../../components/DriveIcon';
 import { useLanguage } from '../../../localization/LanguageProvider';
 import { useDriver } from '../../auth/context/DriverProvider';
 import { colors as c } from '../../../theme/colors';
+import NextTripCard from '../../trips/components/NextTripCard';
 
 const statusColors = { pending: [c.warning, c.warningSoft], approved: [c.success, c.successSoft], rejected: [c.error, c.errorSoft], unknown: [c.primary, c.primarySoft] };
 const statusCopy = { pending: ['pendingTitle', 'pendingBody'], approved: ['approvedTitle', 'approvedBody'], rejected: ['rejectedTitle', 'rejectedBody'], unknown: ['unknown', 'unknownBody'] };
@@ -40,7 +41,7 @@ export default function WorkspaceScreen({ screen = 'home', secondary = false }) 
       <Copy small muted>{t('greeting')}</Copy><Row style={{ justifyContent: 'space-between', marginTop: 6 }}><View style={{ flex: 1 }}><Copy title>{driver.fullName}</Copy><Copy muted>{t('homeBody')}</Copy></View></Row>
       <View style={{ backgroundColor: c.primarySoft, borderRadius: 26, marginVertical: 22, overflow: 'hidden' }}><DriveArtwork compact /><View style={{ paddingHorizontal: 20, paddingBottom: 18 }}><Copy style={{ fontFamily: 'Jakarta', fontSize: 18 }}>{t('scheduleNote')}</Copy><Copy muted small style={{ marginTop: 6 }}>{t('scheduleBody')}</Copy></View></View>
       <VerificationCard driver={driver} />
-      <Section>{t('assigned')}</Section><Card><Copy style={{ fontFamily: 'Jakarta', fontSize: 19 }}>{t('noTrips')}</Copy><Copy small muted style={{ marginTop: 7, marginBottom: 14 }}>{t('noTripsBody')}</Copy><Button secondary label={t('assigned')} onPress={go('/trips')} /></Card>
+      <Section>{t('nextTrip')}</Section><NextTripCard approved={driver.verificationStatus === 'approved'} />
       <Section>{t('quick')}</Section><Card>{item('vehicle', 'vehicle', '/vehicle')}{item('history')}{item('notifications')}{item('performance')}</Card>
     </> : screen === 'verification' ? <>
       <Copy title>{t('verification')}</Copy><DriveArtwork variant="review" status={driver.verificationStatus} /><VerificationCard driver={driver} full /><Button label={t('refresh')} busy={refreshing} onPress={refresh} />
