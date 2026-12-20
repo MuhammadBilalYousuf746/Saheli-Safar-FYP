@@ -13,6 +13,7 @@ import {
   toKarachiDate,
   toKarachiTime,
 } from "../transport-time.js";
+import { cancelTripBookings, highestBookedSeat } from "../../booking/services/booking.service.js";
 
 // Scheduled trips, driver/vehicle assignment and cancellation
 // (SRS 4.24 Steps 2-4, REQ-162 – REQ-167, 4.31).
@@ -59,6 +60,14 @@ export const planSeats = ({ totalSeats, availableSeats }, newTotal) => {
 };
 
 // Trip time window including turnaround, for overlap queries.
+// Every booked seat number must still exist after a capacity change.
+const assertBookedSeatsFit = async (tripId, newTotal) => {
+  const highest = await highestBookedSeat(tripId);
+  if (highest > newTotal) {
+    throw createError(`Seat ${highest} is booked, but the new capacity is only ${newTotal} seats.`, 409, "TRIP_HAS_BOOKINGS");
+  }
+};
+
 export const busyWindow = (departureAt, expectedArrivalAt) => ({
   start: addMinutes(departureAt, -TURNAROUND_MINUTES),
   end: addMinutes(expectedArrivalAt, TURNAROUND_MINUTES),
@@ -372,6 +381,7 @@ export const assignTrip = async (tripId, { driverProfileId, vehicleId }) => {
 
   const seats = planSeats(trip, vehicle ? vehicle.seatingCapacity : trip.totalSeats);
   if (seats.error) throw createError(`This vehicle is too small: ${seats.error}`, 409, "TRIP_HAS_BOOKINGS");
+  await assertBookedSeatsFit(trip._id, seats.totalSeats);
 
   const wasComplete = Boolean(trip.driver && trip.vehicle);
   const isComplete = Boolean(driver && vehicle);
@@ -431,6 +441,7 @@ export const updateTrip = async (tripId, { departureTime, fareAmount, totalSeats
     if (trip.vehicle) throw createError("Seats follow the assigned vehicle's capacity. Change the vehicle instead.", 409);
     const seats = planSeats(trip, totalSeats);
     if (seats.error) throw createError(seats.error, 409, "TRIP_HAS_BOOKINGS");
+    await assertBookedSeatsFit(trip._id, totalSeats);
     Object.assign($set, seats);
   }
 
@@ -451,28 +462,33 @@ export const setTripBooking = async (tripId, isOpenForBooking) => {
   return guardedUpdate(trip, { $set: { isOpenForBooking } });
 };
 
-// Cancel a non-final trip with a recorded reason (REQ-167, 4.31).
+// Cancel a non-final trip with a recorded reason (REQ-167, 4.31). Its active
+// bookings are cancelled in the same transaction (REQ-206). Returns the trip
+// and how many bookings were cancelled.
 export const cancelTrip = async (tripId, adminId, reason) => {
   assertId(tripId, "trip");
-  const trip = await Trip.findOneAndUpdate(
-    { _id: tripId, tripStatus: { $in: CANCELLABLE_STATUSES } },
-    {
-      $set: {
-        tripStatus: "cancelled",
-        isOpenForBooking: false,
-        cancelledAt: new Date(),
-        cancelledBy: adminId,
-        cancellationReason: reason,
+  const now = new Date();
+  const cancelledBookings = await mongoose.connection.transaction(async (session) => {
+    const trip = await Trip.findOneAndUpdate(
+      { _id: tripId, tripStatus: { $in: CANCELLABLE_STATUSES } },
+      {
+        $set: {
+          tripStatus: "cancelled",
+          isOpenForBooking: false,
+          cancelledAt: now,
+          cancelledBy: adminId,
+          cancellationReason: reason,
+        },
       },
-    },
-    { returnDocument: "after" }
-  );
-  if (!trip) {
-    const existing = await Trip.findById(tripId).select("tripStatus");
-    if (!existing) throw createError("Trip not found.", 404);
-    throw createError(`This trip is already ${existing.tripStatus} and cannot be cancelled.`, 409);
-  }
-  // Booking cancellation and passenger notification for this trip
-  // (4.25, REQ-213) are added with the booking engine in Phase 3.
-  return getTrip(tripId);
+      { returnDocument: "after", session }
+    );
+    if (!trip) {
+      const existing = await Trip.findById(tripId).select("tripStatus").session(session);
+      if (!existing) throw createError("Trip not found.", 404);
+      throw createError(`This trip is already ${existing.tripStatus} and cannot be cancelled.`, 409);
+    }
+    return cancelTripBookings(trip._id, { adminId, reason, now }, session);
+  });
+  // Passenger notification of the cancellation (REQ-213) comes with notifications.
+  return { trip: await getTrip(tripId), cancelledBookings };
 };

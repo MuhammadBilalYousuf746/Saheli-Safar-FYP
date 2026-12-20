@@ -30,8 +30,14 @@ export const useTransportApi = () => {
     assignTrip: (tripId, body) => request(`${BASE}/trips/${tripId}/assignment`, { method: "PUT", body }),
     setTripBooking: (tripId, isOpenForBooking) => request(`${BASE}/trips/${tripId}/booking`, { method: "PATCH", body: { isOpenForBooking } }),
     cancelTrip: (tripId, reason) => request(`${BASE}/trips/${tripId}/cancel`, { method: "POST", body: { reason } }),
+
+    // Bookings (SRS 4.25)
+    listBookings: (query) => request("/admin/bookings", { query }),
+    cancelBooking: (bookingId, reason) => request(`/admin/bookings/${bookingId}/cancel`, { method: "POST", body: { reason } }),
   }), [request]);
 };
+
+export const BOOKING_STATUS_OPTIONS = ["confirmed", "checked-in", "completed", "cancelled", "no-show"];
 
 export const WEEKDAYS = [
   ["monday", "Mon"], ["tuesday", "Tue"], ["wednesday", "Wed"], ["thursday", "Thu"],

@@ -143,10 +143,16 @@ export function createAdminTransportRoutes() {
       trip: await setTripBooking(req.params.tripId, isOpenForBooking),
     };
   }));
-  router.post("/trips/:tripId/cancel", handle(async (req) => ({
-    message: "Trip cancelled.",
-    trip: await cancelTrip(req.params.tripId, req.user.id, cancelTripSchema.parse(req.body).reason),
-  })));
+  router.post("/trips/:tripId/cancel", handle(async (req) => {
+    const { trip, cancelledBookings } = await cancelTrip(req.params.tripId, req.user.id, cancelTripSchema.parse(req.body).reason);
+    return {
+      message: cancelledBookings
+        ? `Trip cancelled. ${cancelledBookings} booking(s) on it were cancelled.`
+        : "Trip cancelled.",
+      trip,
+      cancelledBookings,
+    };
+  }));
 
   return router;
 }

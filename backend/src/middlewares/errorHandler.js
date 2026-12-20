@@ -71,7 +71,7 @@ export const errorHandler = (err, req, res, next) => {
   return res.status(statusCode).json({
     success: false,
     ...(isApplicationError(err) && PUBLIC_ERROR_CODES.has(err.code)
-      ? { code: err.code }
+      ? { code: err.code, ...(err.data ? { data: err.data } : {}) }
       : {}),
     message:
       statusCode === 500

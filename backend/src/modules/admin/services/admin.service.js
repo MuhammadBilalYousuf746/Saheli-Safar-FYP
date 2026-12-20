@@ -21,6 +21,11 @@ import AdminAccessLock from "../models/admin-access-lock.model.js";
 import AdminEmailChange from "../models/admin-email-change.model.js";
 import AdminManagementAudit from "../models/admin-management-audit.model.js";
 import Vehicle from "../../vehicle/models/vehicle.model.js";
+import PassengerProfile from "../../passenger/models/passenger.model.js";
+import Route from "../../transport/models/route.model.js";
+import Trip, { toKarachiDate } from "../../transport/models/trip.model.js";
+import Booking from "../../booking/models/booking.model.js";
+import { toKarachiTime } from "../../transport/transport-time.js";
 
 const USER_LIST_FIELDS =
   "fullName phone email role status isEmailVerified lastLoginAt createdAt";
@@ -870,8 +875,67 @@ export const deactivateAdminAccount = async ({
 // ADMIN OVERVIEW
 // ==========================================
 
-export const getAdminOverview = async () => {
-  const [pending, approved, rejected, passengers, drivers, suspended, vehicleCounts] =
+const LIVE_TRIP_STATUSES = ["scheduled", "boarding", "in-progress"];
+const UPCOMING_TRIPS_LIMIT = 5;
+
+// Today's transport picture in Asia/Karachi (UTC+05:00, no DST).
+const getTransportOverview = async (now = new Date()) => {
+  const today = toKarachiDate(now);
+  const startOfToday = new Date(`${today}T00:00:00+05:00`);
+
+  const [activeRoutes, totalRoutes, tripCounts, upcomingBookings, cancelledBookingsToday, upcoming] =
+    await Promise.all([
+      Route.countDocuments({ status: "active" }),
+      Route.countDocuments({}),
+      Trip.aggregate([
+        { $match: { tripDate: today } },
+        { $group: { _id: "$tripStatus", count: { $sum: 1 } } },
+      ]),
+      Booking.countDocuments({ status: { $in: ["confirmed", "checked-in"] }, departureAt: { $gte: startOfToday } }),
+      Booking.countDocuments({ status: "cancelled", cancelledAt: { $gte: startOfToday } }),
+      Trip.find({
+        $or: [
+          { tripStatus: "scheduled", departureAt: { $gte: now } },
+          { tripStatus: { $in: ["boarding", "in-progress"] } },
+        ],
+      })
+        .sort({ departureAt: 1 })
+        .limit(UPCOMING_TRIPS_LIMIT)
+        .populate("route", "routeName")
+        .lean(),
+    ]);
+
+  const tripsToday = { scheduled: 0, boarding: 0, "in-progress": 0, completed: 0, cancelled: 0, total: 0 };
+  for (const row of tripCounts) {
+    if (row._id in tripsToday) tripsToday[row._id] = row.count;
+    tripsToday.total += row.count;
+  }
+
+  return {
+    today,
+    transport: {
+      activeRoutes,
+      totalRoutes,
+      tripsToday,
+      liveTripsToday: LIVE_TRIP_STATUSES.reduce((sum, status) => sum + tripsToday[status], 0),
+      upcomingBookings,
+      cancelledBookingsToday,
+    },
+    upcomingTrips: upcoming.map((trip) => ({
+      id: String(trip._id),
+      routeName: trip.route?.routeName || "Deleted route",
+      tripDate: trip.tripDate,
+      departureTime: toKarachiTime(trip.departureAt),
+      tripStatus: trip.tripStatus,
+      isAssigned: Boolean(trip.driver && trip.vehicle),
+      totalSeats: trip.totalSeats,
+      bookedSeats: Math.max(0, (trip.totalSeats ?? 0) - (trip.availableSeats ?? 0)),
+    })),
+  };
+};
+
+export const getAdminOverview = async (now = new Date()) => {
+  const [pending, approved, rejected, passengers, drivers, suspended, vehicleCounts, passengerPending, transportOverview] =
     await Promise.all([
       listDrivers({ verificationStatus: "pending", page: 1, limit: 5 }),
       listDrivers({ verificationStatus: "approved", page: 1, limit: 1 }),
@@ -882,6 +946,8 @@ export const getAdminOverview = async () => {
       Vehicle.aggregate([
         { $group: { _id: "$verificationStatus", count: { $sum: 1 } } },
       ]),
+      PassengerProfile.countDocuments({ verificationStatus: "pending_review" }),
+      getTransportOverview(now),
     ]);
 
   const vehicleStats = {
@@ -907,7 +973,11 @@ export const getAdminOverview = async () => {
       vehiclePending: vehicleStats.pending,
       vehicleApproved: vehicleStats.approved,
       vehicleRejected: vehicleStats.rejected,
+      passengerPending,
     },
+    today: transportOverview.today,
+    transport: transportOverview.transport,
+    upcomingTrips: transportOverview.upcomingTrips,
     recentPending: pending.drivers.map((driver) => ({
       id: driver.id,
       fullName: driver.fullName,

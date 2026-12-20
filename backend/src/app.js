@@ -16,6 +16,8 @@ import adminRoutes from "./modules/admin/routes/admin.routes.js";
 import contactRoutes from "./modules/contact/routes/contact.routes.js";
 import { createVehicleRoutes, createAdminVehicleRoutes } from "./modules/vehicle/vehicle.routes.js";
 import { createAdminTransportRoutes } from "./modules/transport/transport.routes.js";
+import { createPassengerTransportRoutes } from "./modules/transport/passenger-transport.routes.js";
+import { createAdminBookingRoutes, createPassengerBookingRoutes } from "./modules/booking/booking.routes.js";
 import { createApiLimiter } from "./middlewares/rateLimiters.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 
@@ -56,12 +58,16 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Mounted before /api/passenger so its routes are matched first.
+app.use("/api/passenger/transport", createPassengerTransportRoutes());
+app.use("/api/passenger/bookings", createPassengerBookingRoutes());
 app.use("/api/passenger", passengerRoutes);
 app.use("/api/driver", driverRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/vehicle", createVehicleRoutes());
 app.use("/api/admin/vehicles", createAdminVehicleRoutes());
 app.use("/api/admin/transport", createAdminTransportRoutes());
+app.use("/api/admin/bookings", createAdminBookingRoutes());
 
 app.use((req, res) => {
   return res.status(404).json({

@@ -25,6 +25,17 @@
 .overview-status-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; }
 .overview-status-dot.tone-success { background: var(--success); }
 .overview-status-dot.tone-error { background: var(--error); }
+.overview-status-dot.tone-warning { background: var(--warning); }
+.overview-status-dot.tone-info { background: var(--info); }
+.overview-status-dot.tone-brand { background: var(--primary); }
+.overview-status-dot.tone-neutral { background: var(--text-muted); }
+
+.overview-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: -16px; }
+.overview-section-heading h2 { color: var(--text-primary); font-size: 16px; font-weight: 600; }
+.overview-section-heading p { color: var(--text-secondary); font-size: 12px; }
+.overview-unassigned { display: block; margin-top: 4px; color: var(--warning); font-size: 11px; font-weight: 500; }
+.overview-trips-table th:first-child { width: 30%; }
+.overview-seats { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 600; }
 .overview-primary-metric:focus-visible,
 .overview-status-metric:focus-visible,
 .overview-queue .link:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 2px; }

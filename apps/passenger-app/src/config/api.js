@@ -81,6 +81,7 @@ export const apiRequest = async (
       }
       error.details = data.errors;
       if (typeof data.code === "string") error.code = data.code;
+      if (data.data && typeof data.data === "object" && !Array.isArray(data.data)) error.data = data.data;
 
       throw error;
     }

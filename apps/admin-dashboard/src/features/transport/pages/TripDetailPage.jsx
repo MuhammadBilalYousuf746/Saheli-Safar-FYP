@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Ban, CirclePause, CirclePlay, Pencil, UserRoundCheck } from "lucide-react";
 
 import { SeatMeter } from "./TripsPage";
+import TripBookings from "../components/TripBookings";
 import {
   fieldErrors,
   formatClock,
@@ -106,6 +107,9 @@ export default function TripDetailPage() {
 
         <AssignmentCard trip={trip} api={api} editable={isScheduled && !departed} onSaved={saved} />
       </div>
+
+      {/* Bookings on this trip (SRS 4.25); reloads when the trip changes. */}
+      <TripBookings tripId={trip.id} api={api} refreshKey={trip.updatedAt} onChanged={load} />
 
       {dialog === "edit" && <EditTripDialog trip={trip} api={api} onClose={() => setDialog(null)} onSaved={saved} />}
       {dialog === "booking" && <BookingDialog trip={trip} api={api} onClose={() => setDialog(null)} onSaved={saved} />}
@@ -336,7 +340,7 @@ function CancelTripDialog({ trip, api, onClose, onSaved }) {
   return (
     <Modal title="Cancel this trip?" onClose={() => !busy && onClose()}>
       <p>{formatTripDate(trip.tripDate)} at {formatClock(trip.departureTime)} on {trip.route?.routeName}. A cancelled trip cannot be restarted.
-        {trip.bookedSeats > 0 && <> <strong>{trip.bookedSeats} booked passenger(s)</strong> are affected.</>}
+        {trip.bookedSeats > 0 && <> <strong>Its {trip.bookedSeats} active booking(s) will also be cancelled</strong>, and those passengers will see your reason.</>}
       </p>
       <label className="field"><span>Reason</span>
         <textarea value={reason} maxLength={300} rows={3} aria-invalid={fieldError ? "true" : undefined} onChange={(event) => { setReason(event.target.value); setFieldError(""); }} placeholder="e.g. Road closed due to rally on Shahrah-e-Faisal" />

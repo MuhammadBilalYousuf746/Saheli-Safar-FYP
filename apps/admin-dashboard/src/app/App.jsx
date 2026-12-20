@@ -24,6 +24,7 @@ import RouteCreatePage from "../features/transport/pages/RouteCreatePage";
 import RouteDetailPage from "../features/transport/pages/RouteDetailPage";
 import TripsPage from "../features/transport/pages/TripsPage";
 import TripDetailPage from "../features/transport/pages/TripDetailPage";
+import BookingsPage from "../features/transport/pages/BookingsPage";
 
 const App = () => (
     <AuthProvider>
@@ -47,6 +48,7 @@ const App = () => (
               <Route path="routes/:routeId" element={<RouteDetailPage />} />
               <Route path="trips" element={<TripsPage />} />
               <Route path="trips/:tripId" element={<TripDetailPage />} />
+              <Route path="bookings" element={<BookingsPage />} />
               <Route path="users" element={<UsersPage />} />
               <Route path="passenger-verifications" element={<PassengerVerificationPage />} />
               <Route path="passenger-verifications/:userId" element={<PassengerVerificationPage />} />

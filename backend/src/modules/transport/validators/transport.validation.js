@@ -192,3 +192,13 @@ export const cancelTripSchema = z.object({
     .max(300, "Cancellation reason must be at most 300 characters.")
     .regex(noControlChars, "Reason must not contain control characters."),
 }).strict();
+
+// ---------- Passenger discovery (SRS 4.5) ----------
+
+export const passengerRouteListQuerySchema = z.object({
+  search: z.string().trim().max(60, "Search must be 60 characters or fewer.").optional(),
+}).strict();
+
+export const passengerRouteQuerySchema = z.object({
+  date: z.string().refine(isCalendarDate, "Date must be a valid YYYY-MM-DD date.").optional(),
+}).strict();

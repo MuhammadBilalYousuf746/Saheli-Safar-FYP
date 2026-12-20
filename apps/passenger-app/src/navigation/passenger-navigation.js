@@ -12,8 +12,15 @@ export const EMERGENCY_CONTACT = {
   label: "Emergency Contact", path: "/emergency-contact", href: "/(passenger)/emergency-contact",
 };
 
+// Route, trip and seat-booking screens belong to Explore (SRS 4.5, 4.6);
+// a booking's own screen belongs to Bookings (4.7).
+export const isExploreDetail = (pathname) => /^\/(route|trip|book)\//.test(pathname || "");
+export const isBookingDetail = (pathname) => /^\/booking\//.test(pathname || "");
+
 export const isPassengerTabActive = (pathname, tab) => pathname === tab.path ||
-  (tab.label === "Profile" && [IDENTITY_VERIFICATION.path, EMERGENCY_CONTACT.path].includes(pathname));
+  (tab.label === "Profile" && [IDENTITY_VERIFICATION.path, EMERGENCY_CONTACT.path].includes(pathname)) ||
+  (tab.label === "Explore" && isExploreDetail(pathname)) ||
+  (tab.label === "Bookings" && isBookingDetail(pathname));
 
 // A public direct link may have no stack entry to pop. Callers supply the
 // appropriate existing destination; authenticated guards remain authoritative.

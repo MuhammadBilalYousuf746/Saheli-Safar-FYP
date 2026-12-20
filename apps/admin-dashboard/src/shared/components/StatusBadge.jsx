@@ -23,6 +23,11 @@ const TONES = {
   completed: "success",
   cancelled: "error",
 
+  // Booking lifecycle (SRS 4.30)
+  confirmed: "success",
+  "checked-in": "brand",
+  "no-show": "warning",
+
   // Roles
   passenger: "info",
   driver: "brand",

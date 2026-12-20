@@ -3,7 +3,7 @@
 import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 import User from "../src/modules/auth/models/user.model.js";
 import DriverProfile from "../src/modules/driver/models/driver.model.js";
@@ -35,7 +35,8 @@ import { addDays, operatingDatesBetween, toKarachiDate } from "../src/modules/tr
 let mongo;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  // A replica set: trip cancellation uses a transaction.
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongo.getUri());
   await Promise.all([User, DriverProfile, Vehicle, Route, Stop, Schedule, Trip].map((model) => model.init()));
 });
@@ -333,7 +334,8 @@ test("cancelling records who and why, is final, and frees the date", async () =>
   const trip = await Trip.findOne();
   const adminId = new mongoose.Types.ObjectId().toString();
 
-  const cancelled = await cancelTrip(trip.id, adminId, "Road closed for repairs");
+  const { trip: cancelled, cancelledBookings } = await cancelTrip(trip.id, adminId, "Road closed for repairs");
+  assert.equal(cancelledBookings, 0);
   assert.equal(cancelled.tripStatus, "cancelled");
   assert.equal(cancelled.cancellationReason, "Road closed for repairs");
   assert.equal(cancelled.isOpenForBooking, false);

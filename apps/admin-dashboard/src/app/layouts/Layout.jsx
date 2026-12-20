@@ -9,6 +9,7 @@ import {
   Gauge,
   Route as RouteIcon,
   CalendarClock,
+  Ticket,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { to: "/vehicles", label: "Vehicles", icon: Gauge },
   { to: "/routes", label: "Routes", icon: RouteIcon },
   { to: "/trips", label: "Trips", icon: CalendarClock },
+  { to: "/bookings", label: "Bookings", icon: Ticket },
   { to: "/users", label: "Passengers", icon: Users },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

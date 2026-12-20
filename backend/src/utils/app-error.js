@@ -13,12 +13,23 @@ export const PUBLIC_ERROR_CODES = new Set([
   "EMAIL_DOMAIN_INVALID",
   "TRIP_HAS_BOOKINGS",
   "TRIP_CHANGED",
+  // Booking engine (SRS 4.6, 4.7, 4.29, 4.30)
+  "VERIFICATION_REQUIRED",
+  "TRIP_NOT_BOOKABLE",
+  "TRIP_FULL",
+  "SEAT_TAKEN",
+  "ALREADY_BOOKED",
+  "IDEMPOTENCY_KEY_REUSED",
+  "BOOKING_NOT_CANCELLABLE",
 ]);
 
-export const createError = (message, statusCode, code) => {
+// `data` is a small object of non-sensitive values the client may use, such
+// as the id of an existing booking; it is sent with public codes only.
+export const createError = (message, statusCode, code, data) => {
   const error = new Error(message);
   error.statusCode = statusCode;
   if (code) error.code = code;
+  if (data) error.data = data;
   applicationErrors.add(error);
   return error;
 };

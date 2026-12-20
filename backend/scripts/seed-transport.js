@@ -22,6 +22,7 @@
 import "dotenv/config";
 
 import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
 import mongoose from "mongoose";
 
 import { connectDB } from "../src/config/db.js";
@@ -223,9 +224,13 @@ const run = async () => {
   console.log(`Done. ${created} trip(s) created, ${skipped} skipped.`);
 };
 
-run()
-  .catch((error) => {
-    console.error("Seeding failed:", error.message);
-    process.exitCode = 1;
-  })
-  .finally(() => mongoose.disconnect());
+// Run only when executed as a script (npm run seed:transport). Importing this
+// file, e.g. for ROUTES, must never connect to the database from .env.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run()
+    .catch((error) => {
+      console.error("Seeding failed:", error.message);
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());
+}
