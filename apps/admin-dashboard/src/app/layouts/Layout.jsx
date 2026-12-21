@@ -13,7 +13,6 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
-  Radio,
 } from "lucide-react";
 
 import logo from "../../assets/logo.png";
@@ -29,7 +28,6 @@ const NAV_ITEMS = [
   { to: "/vehicles", label: "Vehicles", icon: Gauge },
   { to: "/routes", label: "Routes", icon: RouteIcon },
   { to: "/trips", label: "Trips", icon: CalendarClock },
-  { to: "/live-trips", label: "Live trips", icon: Radio },
   { to: "/bookings", label: "Bookings", icon: Ticket },
   { to: "/users", label: "Passengers", icon: Users },
   { to: "/settings", label: "Settings", icon: Settings },

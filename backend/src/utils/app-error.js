@@ -20,7 +20,6 @@ export const PUBLIC_ERROR_CODES = new Set([
   "SEAT_TAKEN",
   "ALREADY_BOOKED",
   "IDEMPOTENCY_KEY_REUSED",
-  "BOOKING_NOT_CANCELLABLE",
   // Trip lifecycle and QR boarding (SRS 4.31, 4.32)
   "DRIVER_NOT_APPROVED",
   "BOARDING_NOT_OPEN",
@@ -28,8 +27,7 @@ export const PUBLIC_ERROR_CODES = new Set([
   "TICKET_WRONG_TRIP",
   "TICKET_EXPIRED",
   "ALREADY_CHECKED_IN",
-  // Live tracking (SRS 4.10, 4.19)
-  "TRACKING_FORBIDDEN",
+  // Driver GPS sharing (SRS 4.19)
   "TRIP_NOT_ACTIVE",
 ]);
 

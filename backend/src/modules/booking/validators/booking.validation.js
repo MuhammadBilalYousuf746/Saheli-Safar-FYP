@@ -27,15 +27,6 @@ export const passengerBookingListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 }).strict();
 
-export const cancelBookingSchema = z.object({
-  reason: z.string().trim().max(300, "Reason must be 300 characters or fewer.").optional(),
-}).strict();
-
-export const adminCancelBookingSchema = z.object({
-  reason: z.string({ error: "Give a reason for cancelling." }).trim()
-    .min(5, "Give a reason of at least 5 characters.").max(300, "Reason must be 300 characters or fewer."),
-}).strict();
-
 export const adminBookingListSchema = z.object({
   tripId: objectId("Trip").optional(),
   status: z.enum(BOOKING_STATUSES).optional(),

@@ -71,5 +71,3 @@ export const apiRequest = async (
 
   return data;
 };
-
-export { API_BASE_URL };

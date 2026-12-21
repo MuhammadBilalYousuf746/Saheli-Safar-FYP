@@ -17,7 +17,7 @@ import Booking from "../src/modules/booking/models/booking.model.js";
 import { createRoute } from "../src/modules/transport/services/route.service.js";
 import { createSchedule } from "../src/modules/transport/services/schedule.service.js";
 import { assignTrip, generateTrips } from "../src/modules/transport/services/trip.service.js";
-import { cancelBooking, createBooking, getPassengerBooking } from "../src/modules/booking/services/booking.service.js";
+import { createBooking, getPassengerBooking } from "../src/modules/booking/services/booking.service.js";
 import { signTicket, verifyTicket } from "../src/modules/booking/ticket.js";
 import BoardingScan from "../src/modules/booking/models/boarding-scan.model.js";
 import {
@@ -170,11 +170,6 @@ test("boarding opens only within the window before departure and closes booking"
   assert.equal(result.trip.actions.canCheckIn, true);
   const saved = await Trip.findById(tripId).lean();
   assert.equal(saved.isOpenForBooking, false);
-
-  // Passengers can no longer cancel once boarding has started.
-  const [booking] = await Booking.find({ trip: tripId, seatNumber: 1 }).lean();
-  const cancelError = await rejection(cancelBooking(booking._id.toString(), { userId: booking.passenger.toString(), role: "passenger" }));
-  assert.equal(cancelError.code, "BOOKING_NOT_CANCELLABLE");
 
   assert.equal((await rejection(startBoarding(driver.userId, tripId, boardingTime))).code, "BOARDING_NOT_OPEN");
 });

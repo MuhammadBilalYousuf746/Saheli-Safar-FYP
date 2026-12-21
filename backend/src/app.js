@@ -18,11 +18,9 @@ import { createVehicleRoutes, createAdminVehicleRoutes } from "./modules/vehicle
 import { createAdminTransportRoutes } from "./modules/transport/transport.routes.js";
 import { createPassengerTransportRoutes } from "./modules/transport/passenger-transport.routes.js";
 import { createDriverTripRoutes } from "./modules/transport/driver-trips.routes.js";
-import {
-  createAdminTrackingRoutes,
-  createDriverTrackingRoutes,
-  createPassengerTrackingRoutes,
-} from "./modules/tracking/tracking.routes.js";
+// FYP-I scope: only the driver GPS proof of concept (SRS 4.19) is mounted.
+// Passenger live tracking (4.10) and admin monitoring (4.27) are FYP-II.
+import { createDriverTrackingRoutes } from "./modules/tracking/tracking.routes.js";
 import { createAdminBookingRoutes, createPassengerBookingRoutes } from "./modules/booking/booking.routes.js";
 import { createApiLimiter } from "./middlewares/rateLimiters.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
@@ -67,7 +65,6 @@ app.get("/api/health", (req, res) => {
 // Mounted before /api/passenger so its routes are matched first.
 app.use("/api/passenger/transport", createPassengerTransportRoutes());
 app.use("/api/passenger/bookings", createPassengerBookingRoutes());
-app.use("/api/passenger/tracking", createPassengerTrackingRoutes());
 app.use("/api/passenger", passengerRoutes);
 app.use("/api/driver/trips", createDriverTrackingRoutes());
 app.use("/api/driver/trips", createDriverTripRoutes());
@@ -77,7 +74,6 @@ app.use("/api/vehicle", createVehicleRoutes());
 app.use("/api/admin/vehicles", createAdminVehicleRoutes());
 app.use("/api/admin/transport", createAdminTransportRoutes());
 app.use("/api/admin/bookings", createAdminBookingRoutes());
-app.use("/api/admin/tracking", createAdminTrackingRoutes());
 
 app.use((req, res) => {
   return res.status(404).json({

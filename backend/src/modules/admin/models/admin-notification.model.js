@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 // Shared event, with independent read state for each authorized administrator.
 const schema = new mongoose.Schema({
   _id: { type: String },
-  type: { type: String, enum: ["passenger_identity", "driver_verification", "route_deviation"], required: true },
+  type: { type: String, enum: ["passenger_identity", "driver_verification"], required: true },
   entity: { type: mongoose.Schema.Types.ObjectId, required: true },
   resubmission: { type: Boolean, default: false },
   readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],

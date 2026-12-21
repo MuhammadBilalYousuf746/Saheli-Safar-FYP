@@ -134,11 +134,6 @@ const tripSchema = new mongoose.Schema(
       }, { _id: false }),
       default: null,
     },
-    // Route-deviation state (4.34) and whether viewers were told the
-    // location went stale (4.33 REQ-226).
-    offRouteSince: { type: Date, default: null },
-    activeDeviationAlert: { type: mongoose.Schema.Types.ObjectId, ref: "DeviationAlert", default: null },
-    staleNotified: { type: Boolean, default: false },
 
     // Cancellation record (REQ-167, 4.25 "recorded reason").
     cancelledAt: { type: Date, default: null },

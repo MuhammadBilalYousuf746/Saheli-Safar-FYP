@@ -34,9 +34,6 @@ export function buildRouteMapHtml({ stops = [], path = [] }) {
   .stop { width: 28px; height: 28px; border-radius: 50%; background: ${PRIMARY}; color: #fff;
     border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
     font: 700 12px/1 -apple-system, Roboto, "Segoe UI", sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
-  .vehicle { width: 30px; height: 30px; border-radius: 50%; background: #F97316; border: 3px solid #fff; box-sizing: border-box;
-    box-shadow: 0 0 0 6px rgba(249,115,22,.28), 0 2px 8px rgba(0,0,0,.35); }
-  .vehicle.stale { background: #9CA3AF; box-shadow: 0 0 0 6px rgba(156,163,175,.3), 0 2px 8px rgba(0,0,0,.3); }
   .fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     padding: 16px; text-align: center; color: ${colors.textSecondary}; font-size: 13px; }
 </style>
@@ -66,20 +63,6 @@ export function buildRouteMapHtml({ stops = [], path = [] }) {
   });
   var bounds = L.latLngBounds(markers.map(function (stop) { return [stop.lat, stop.lng]; }).concat(line));
   map.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
-
-  // Live vehicle position (SRS 4.10), moved by the app without reloading
-  // the page: window.setVehicle(lat, lng, stale) / window.setVehicle(null).
-  var vehicle = null;
-  window.setVehicle = function (lat, lng, stale) {
-    if (typeof lat !== "number" || typeof lng !== "number") {
-      if (vehicle) { map.removeLayer(vehicle); vehicle = null; }
-      return;
-    }
-    var icon = L.divIcon({ className: "", html: '<div class="vehicle' + (stale ? " stale" : "") + '"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
-    if (!vehicle) vehicle = L.marker([lat, lng], { icon: icon, keyboard: false, zIndexOffset: 1000 }).bindTooltip("Vehicle", { direction: "top" }).addTo(map);
-    else { vehicle.setLatLng([lat, lng]); vehicle.setIcon(icon); }
-  };
-  if (window.__pendingVehicle) window.setVehicle.apply(null, window.__pendingVehicle);
 })();
 </script>
 </body></html>`;

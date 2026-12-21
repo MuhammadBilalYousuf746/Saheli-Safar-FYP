@@ -3,13 +3,10 @@ import { Router } from "express";
 import { requireAuth } from "../auth/auth.middleware.js";
 import {
   adminBookingListSchema,
-  adminCancelBookingSchema,
-  cancelBookingSchema,
   createBookingSchema,
   passengerBookingListSchema,
 } from "./validators/booking.validation.js";
 import {
-  cancelBooking,
   createBooking,
   getAdminBooking,
   getBookingOptions,
@@ -28,7 +25,8 @@ const handle = (fn) => async (req, res, next) => {
   }
 };
 
-// Passenger bookings (SRS 4.6, 4.7). Mounted at /api/passenger/bookings.
+// Passenger bookings (SRS 4.6). Mounted at /api/passenger/bookings.
+// Cancellation (4.7) is FYP-II scope and is not exposed.
 export function createPassengerBookingRoutes() {
   const router = Router();
   router.use(requireAuth("passenger"));
@@ -41,25 +39,18 @@ export function createPassengerBookingRoutes() {
     return { status: created ? 201 : 200, message: created ? "Seat booked." : "This booking was already made.", booking, created };
   }));
   router.get("/:bookingId", handle(async (req) => ({ booking: await getPassengerBooking(req.user.id, req.params.bookingId) })));
-  router.post("/:bookingId/cancel", handle(async (req) => {
-    const { reason } = cancelBookingSchema.parse(req.body || {});
-    return { message: "Booking cancelled. Your seat has been released.", booking: await cancelBooking(req.params.bookingId, { userId: req.user.id, role: "passenger" }, reason || null) };
-  }));
 
   return router;
 }
 
-// Admin booking management (SRS 4.25). Mounted at /api/admin/bookings.
+// Admin booking view (SRS 4.25). Mounted at /api/admin/bookings.
+// Admin cancellation is FYP-II scope and is not exposed.
 export function createAdminBookingRoutes() {
   const router = Router();
   router.use(requireAuth("admin"));
 
   router.get("/", handle(async (req) => listAdminBookings(adminBookingListSchema.parse(req.query))));
   router.get("/:bookingId", handle(async (req) => ({ booking: await getAdminBooking(req.params.bookingId) })));
-  router.post("/:bookingId/cancel", handle(async (req) => {
-    const { reason } = adminCancelBookingSchema.parse(req.body);
-    return { message: "Booking cancelled and the seat released.", booking: await cancelBooking(req.params.bookingId, { userId: req.user.id, role: "admin" }, reason) };
-  }));
 
   return router;
 }

@@ -42,7 +42,6 @@ export const parseBooking = (booking) => ({
     plateNumber: booking.vehicle.plateNumber,
   } : null,
   driver: booking?.driver?.fullName ? { fullName: text(booking.driver.fullName) } : null,
-  canCancel: booking?.canCancel === true,
   // QR boarding ticket text (SRS 4.32); null once it can no longer be used.
   ticket: typeof booking?.ticket === "string" && booking.ticket.startsWith("SAHELI-TICKET:") ? booking.ticket : null,
   ticketValidFrom: booking?.ticketValidFrom ? text(booking.ticketValidFrom) : null,
@@ -91,11 +90,6 @@ export async function listBookings(scope = "upcoming") {
 
 export async function getBooking(bookingId) {
   const response = ensureSuccess(await apiRequest(`/passenger/bookings/${encodeURIComponent(bookingId)}`, { authenticated: true }));
-  return parseBooking(response.booking);
-}
-
-export async function cancelBooking(bookingId) {
-  const response = ensureSuccess(await apiRequest(`/passenger/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: "POST", authenticated: true, body: {} }));
   return parseBooking(response.booking);
 }
 

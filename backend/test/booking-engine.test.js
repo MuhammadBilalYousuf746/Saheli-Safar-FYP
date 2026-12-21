@@ -19,7 +19,6 @@ import { createSchedule } from "../src/modules/transport/services/schedule.servi
 import { assignTrip, cancelTrip, generateTrips, updateTrip } from "../src/modules/transport/services/trip.service.js";
 import { getPassengerTrip } from "../src/modules/transport/services/passenger-transport.service.js";
 import {
-  cancelBooking,
   createBooking,
   getBookingOptions,
   getPassengerBooking,
@@ -128,7 +127,6 @@ test("an approved passenger books a seat with pickup and drop-off; one seat is t
   assert.equal(booking.dropoffStop.stopName, "Saddar");
   assert.equal(booking.fareAmount, 150);
   assert.equal(booking.departureTime, "07:30");
-  assert.equal(booking.canCancel, true);
   assert.equal(booking.vehicle.plateNumber.startsWith("KHI-"), true);
   assert.equal(await seatsLeft(tripId), 5);
 
@@ -275,76 +273,12 @@ test("booking options show taken seats, stops and why booking is not possible", 
   assert.equal((await getBookingOptions(approved, tripId)).canBook, true);
 });
 
-// ---------- Cancel and seat release (4.7, 4.30) ----------
-
-test("a passenger cancels her booking: the seat is released once and the seat can be booked again", async () => {
-  const { tripId, stops } = await openTrip();
-  const passenger = await newPassenger();
-  const { booking } = await createBooking(passenger, request(tripId, stops, 3));
-  assert.equal(await seatsLeft(tripId), 5);
-
-  const cancelled = await cancelBooking(booking.id, { userId: passenger, role: "passenger" });
-  assert.equal(cancelled.status, "cancelled");
-  assert.equal(cancelled.canCancel, false);
-  assert.equal(cancelled.cancelledByRole, "passenger");
-  assert.equal(await seatsLeft(tripId), 6);
-
-  const again = await rejection(cancelBooking(booking.id, { userId: passenger, role: "passenger" }));
-  assert.equal(again.code, "BOOKING_NOT_CANCELLABLE");
-  assert.equal(await seatsLeft(tripId), 6, "no second release (REQ-204)");
-
-  // The released seat and the trip itself are bookable again.
-  await createBooking(passenger, request(tripId, stops, 3));
-  assert.equal(await seatsLeft(tripId), 5);
-});
-
-test("CONCURRENCY: two cancels of one booking at once release the seat only once (REQ-204)", async () => {
-  const { tripId, stops } = await openTrip();
-  const passenger = await newPassenger();
-  const { booking } = await createBooking(passenger, request(tripId, stops, 1));
-  const results = await Promise.allSettled([1, 2, 3].map(() => cancelBooking(booking.id, { userId: passenger, role: "passenger" })));
-  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
-  assert.equal(await seatsLeft(tripId), 6);
-});
-
-test("passengers cannot cancel someone else's booking, or after boarding starts (REQ-051, REQ-055)", async () => {
-  const { tripId, stops } = await openTrip();
-  const owner = await newPassenger();
-  const { booking } = await createBooking(owner, request(tripId, stops, 1));
-  const stranger = await newPassenger();
-  assert.equal((await rejection(cancelBooking(booking.id, { userId: stranger, role: "passenger" }))).statusCode, 404);
-  assert.equal((await rejection(getPassengerBooking(stranger, booking.id))).statusCode, 404, "REQ-059: only the owner sees it");
-
-  await Trip.updateOne({ _id: tripId }, { $set: { tripStatus: "boarding", isOpenForBooking: false, boardingStartedAt: new Date() } });
-  const error = await rejection(cancelBooking(booking.id, { userId: owner, role: "passenger" }));
-  assert.equal(error.code, "BOOKING_NOT_CANCELLABLE");
-  assert.match(error.message, /Boarding/);
-  assert.equal((await Booking.findById(booking.id)).status, "confirmed", "the booking is unchanged");
-});
-
-test("a checked-in booking cannot be cancelled (REQ-055)", async () => {
-  const { tripId, stops } = await openTrip();
-  const owner = await newPassenger();
-  const { booking } = await createBooking(owner, request(tripId, stops, 1));
-  await Booking.updateOne({ _id: booking.id }, { $set: { status: "checked-in", checkedInAt: new Date() } });
-  const error = await rejection(cancelBooking(booking.id, { userId: owner, role: "passenger" }));
-  assert.equal(error.code, "BOOKING_NOT_CANCELLABLE");
-  assert.match(error.message, /boarded/);
-});
-
-test("an admin cancels a booking with a reason and the seat is released (REQ-172)", async () => {
-  const { tripId, stops } = await openTrip();
-  const passenger = await newPassenger();
-  const { booking } = await createBooking(passenger, request(tripId, stops, 5));
-  const adminId = new mongoose.Types.ObjectId().toString();
-  const cancelled = await cancelBooking(booking.id, { userId: adminId, role: "admin" }, "Passenger asked by phone");
-  assert.equal(cancelled.status, "cancelled");
-  assert.equal(cancelled.cancelledByRole, "admin");
-  assert.equal(cancelled.cancellationReason, "Passenger asked by phone");
-  assert.equal(await seatsLeft(tripId), 6);
-  const mine = await getPassengerBooking(passenger, booking.id);
-  assert.equal(mine.cancellationReason, "Passenger asked by phone");
-});
+// Passenger and admin cancellation (4.7, 4.25) are FYP-II scope. Tests below
+// that need an already-cancelled booking set it up directly.
+const markCancelled = async (bookingId, tripId) => {
+  await Booking.updateOne({ _id: bookingId }, { $set: { status: "cancelled", cancelledAt: new Date(), cancelledByRole: "passenger", seatReleased: true } });
+  await Trip.updateOne({ _id: tripId }, { $inc: { availableSeats: 1 } });
+};
 
 test("cancelling a trip cancels its active bookings in the same step (REQ-206)", async () => {
   const { tripId, stops } = await openTrip();
@@ -352,7 +286,7 @@ test("cancelling a trip cancels its active bookings in the same step (REQ-206)",
   const b = await newPassenger();
   const { booking: first } = await createBooking(a, request(tripId, stops, 1));
   const { booking: second } = await createBooking(b, request(tripId, stops, 2));
-  await cancelBooking(second.id, { userId: b, role: "passenger" });
+  await markCancelled(second.id, tripId);
 
   const { cancelledBookings } = await cancelTrip(tripId, new mongoose.Types.ObjectId(), "Heavy rain, roads flooded");
   assert.equal(cancelledBookings, 1, "only the still-active booking");
@@ -361,7 +295,6 @@ test("cancelling a trip cancels its active bookings in the same step (REQ-206)",
   assert.equal(mine.cancelledByRole, "system");
   assert.match(mine.cancellationReason, /Heavy rain/);
   assert.equal(mine.trip.tripStatus, "cancelled");
-  assert.equal(mine.canCancel, false);
 });
 
 // ---------- History (4.7) and admin list (4.25) ----------
@@ -372,7 +305,7 @@ test("booking history splits upcoming and past, and the admin list filters by tr
   const passenger = await newPassenger();
   const { booking: kept } = await createBooking(passenger, request(tripId, stops, 1));
   const { booking: dropped } = await createBooking(passenger, request(other.tripId, other.stops, 1));
-  await cancelBooking(dropped.id, { userId: passenger, role: "passenger" });
+  await markCancelled(dropped.id, other.tripId);
 
   const upcoming = await listPassengerBookings(passenger, { scope: "upcoming" });
   assert.deepEqual(upcoming.bookings.map((booking) => booking.id), [kept.id]);
@@ -439,7 +372,7 @@ test("admin overview reports routes, upcoming bookings, cancellations and upcomi
   await newPassenger("pending_review");
   await createBooking(kept, request(tripId, stops, 1));
   const { booking } = await createBooking(leaving, request(tripId, stops, 2));
-  await cancelBooking(booking.id, { userId: leaving, role: "passenger" });
+  await markCancelled(booking.id, tripId);
 
   const overview = await getAdminOverview();
   assert.equal(overview.stats.passengerPending, 1);

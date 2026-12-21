@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import ScreenContainer from "../../../components/ScreenContainer";
@@ -9,8 +9,8 @@ import { backOrReplace } from "../../../navigation/passenger-navigation";
 import useTransportQuery from "../../explore/hooks/useTransportQuery";
 import { DetailHeader, StatePanel, StatusPill, ui } from "../../explore/components/TransportUI";
 import { formatClock, formatRupees, formatTripDate } from "../../explore/services/transport.api";
-import { BOOKING_STATUS, cancelBooking, getBooking } from "../services/booking.api";
-import { DetailRow, PrimaryButton, SecondaryButton } from "../components/BookingUI";
+import { BOOKING_STATUS, getBooking } from "../services/booking.api";
+import { DetailRow, SecondaryButton } from "../components/BookingUI";
 import QrTicket from "../components/QrTicket";
 
 // While boarding is open, refresh so a scanned ticket turns into "Checked in".
@@ -23,20 +23,15 @@ const cancelledBy = (booking) => {
   return "This booking was cancelled.";
 };
 
-// SRS 4.6 confirmation (REQ-046) and 4.7 cancellation with confirmation
-// (REQ-052), and the QR boarding ticket (4.8, 4.32).
+// SRS 4.6 booking confirmation (REQ-046) and the QR boarding ticket
+// (4.8, 4.32). Passenger cancellation (4.7) is FYP-II scope.
 export default function BookingDetailScreen() {
   const router = useRouter();
   const { bookingId, created } = useLocalSearchParams();
   const id = Array.isArray(bookingId) ? bookingId[0] : bookingId;
   const justBooked = created === "1";
-  const { data: loaded, loading, error, status, reload } = useTransportQuery(() => getBooking(id), [id]);
-  const [updated, setUpdated] = useState(null);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [cancelError, setCancelError] = useState("");
+  const { data: booking, loading, error, status, reload } = useTransportQuery(() => getBooking(id), [id]);
 
-  const booking = updated && updated.id === loaded?.id ? updated : loaded;
   const boarding = booking?.status === "confirmed" && booking?.trip?.tripStatus === "boarding";
   useEffect(() => {
     if (!boarding) return undefined;
@@ -54,21 +49,6 @@ export default function BookingDetailScreen() {
     </ScreenContainer>;
   }
 
-  const cancel = async () => {
-    setBusy(true);
-    setCancelError("");
-    try {
-      setUpdated(await cancelBooking(booking.id));
-      setConfirming(false);
-    } catch (err) {
-      // REQ-056: on failure the booking stays active and the passenger is told.
-      setCancelError(`${err.message} Your booking is still active.`);
-      if (err.code === "BOOKING_NOT_CANCELLABLE") { setConfirming(false); reload(); }
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const cancelled = booking.status === "cancelled";
   const vehicleText = booking.vehicle
     ? `${[booking.vehicle.color, booking.vehicle.make, booking.vehicle.model].filter(Boolean).join(" ")} · ${booking.vehicle.plateNumber}`
@@ -77,7 +57,7 @@ export default function BookingDetailScreen() {
   return <ScreenContainer scrollable edges={["top"]} contentStyle={styles.content}>
     <DetailHeader title="Booking" backLabel="Back to bookings" onBack={back} onRefresh={reload} refreshing={loading} />
 
-    {justBooked && booking.status === "confirmed" && !updated && <View accessibilityLiveRegion="polite" style={styles.success}>
+    {justBooked && booking.status === "confirmed" && <View accessibilityLiveRegion="polite" style={styles.success}>
       <SaheliIcon name="check-circle" size={28} color={colors.success} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={ui.strong}>Seat {booking.seatNumber} is booked</Text>
@@ -121,10 +101,6 @@ export default function BookingDetailScreen() {
       <DetailRow icon="steering-wheel" label="Driver" value={booking.driver?.fullName || "To be assigned"} last />
     </View>
 
-    {["confirmed", "checked-in"].includes(booking.status) && ["boarding", "in-progress"].includes(booking.trip.tripStatus) && booking.trip.id &&
-      <PrimaryButton label={booking.trip.tripStatus === "in-progress" ? "Track trip live" : "Track trip"} icon="map-pin"
-        onPress={() => router.push({ pathname: "/(passenger)/track/[tripId]", params: { tripId: booking.trip.id, bookingId: booking.id } })} />}
-
     {booking.ticket && <QrTicket value={booking.ticket} seatNumber={booking.seatNumber}
       validText={booking.ticketValidFrom && booking.ticketValidUntil ? `Valid ${formatClock(booking.ticketValidFrom)} – ${formatClock(booking.ticketValidUntil)}` : ""} />}
 
@@ -148,25 +124,6 @@ export default function BookingDetailScreen() {
       <Text style={[ui.meta, { flex: 1 }]}>Check the plate number before boarding. The driver scans your ticket to check you in; it works only for this trip.</Text>
     </View>}
 
-    {booking.canCancel && !confirming && <SecondaryButton label="Cancel booking" icon="x" onPress={() => { setConfirming(true); setCancelError(""); }} />}
-
-    {confirming && <View accessibilityRole="alert" style={styles.confirm}>
-      <Text style={ui.strong}>Cancel this booking?</Text>
-      <Text style={ui.body}>Seat {booking.seatNumber} will be released for other passengers. This cannot be undone, but you can book again if seats are free.</Text>
-      <PrimaryButton label={busy ? "Cancelling" : "Yes, cancel booking"} tone="danger" busy={busy} onPress={cancel} />
-      <SecondaryButton label="No, keep my booking" disabled={busy} onPress={() => setConfirming(false)} />
-    </View>}
-
-    {!!cancelError && <Text accessibilityRole="alert" style={styles.error}>{cancelError}</Text>}
-
-    {updated?.status === "cancelled" && <View accessibilityLiveRegion="polite" style={styles.success}>
-      <SaheliIcon name="check-circle" size={24} color={colors.success} />
-      <Text style={[ui.body, { flex: 1 }]}>Booking cancelled. Your seat has been released.</Text>
-    </View>}
-
-    {booking.status === "confirmed" && !booking.canCancel && booking.trip.tripStatus && booking.trip.tripStatus !== "scheduled" &&
-      <Text style={ui.meta}>Boarding has started, so this booking can no longer be cancelled.</Text>}
-
     {(cancelled || justBooked) && <SecondaryButton label="My bookings" icon="ticket" onPress={() => router.dismissTo("/(passenger)/bookings")} />}
   </ScreenContainer>;
 }
@@ -180,6 +137,4 @@ const styles = StyleSheet.create({
   journey: { flex: 1, gap: 2 },
   note: { flexDirection: "row", gap: 10 },
   boarding: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: colors.warningSurface },
-  confirm: { gap: 10, padding: 16, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.error },
-  error: { color: colors.error, fontFamily: "Inter_500Medium", fontSize: 13, lineHeight: 20 },
 });

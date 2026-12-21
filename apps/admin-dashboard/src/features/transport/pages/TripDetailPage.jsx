@@ -109,7 +109,7 @@ export default function TripDetailPage() {
       </div>
 
       {/* Bookings on this trip (SRS 4.25); reloads when the trip changes. */}
-      <TripBookings tripId={trip.id} api={api} refreshKey={trip.updatedAt} onChanged={load} />
+      <TripBookings tripId={trip.id} api={api} refreshKey={trip.updatedAt} />
 
       {dialog === "edit" && <EditTripDialog trip={trip} api={api} onClose={() => setDialog(null)} onSaved={saved} />}
       {dialog === "booking" && <BookingDialog trip={trip} api={api} onClose={() => setDialog(null)} onSaved={saved} />}

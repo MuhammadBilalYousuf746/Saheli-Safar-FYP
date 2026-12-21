@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import CancelBookingDialog from "../components/CancelBookingDialog";
 import { BOOKING_STATUS_OPTIONS, formatClock, formatRupees, formatTripDate, useTransportApi } from "../services/transport.service";
 import Pagination from "../../../shared/components/Pagination";
 import StatusBadge from "../../../shared/components/StatusBadge";
@@ -11,14 +10,12 @@ import { withQueryUpdates } from "../../../shared/utils/search-params";
 
 // All bookings with passenger, trip, pickup/drop-off and status (SRS 4.25,
 // REQ-169 – REQ-175). Filter by status or passenger; open a trip to see its
-// passengers.
+// passengers. Admin booking cancellation is FYP-II scope: view-only here.
 export default function BookingsPage() {
   const api = useTransportApi();
   const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [cancelling, setCancelling] = useState(null);
   const [searchDraft, setSearchDraft] = useState(searchParams.get("search") || "");
   const sequence = useRef(0);
 
@@ -47,7 +44,7 @@ export default function BookingsPage() {
       <header className="page-header">
         <div>
           <h1>Bookings</h1>
-          <p className="muted">Seat reservations by passengers. Cancel a booking before boarding starts; its seat is released.</p>
+          <p className="muted">Seat reservations by passengers.</p>
         </div>
         {Number.isInteger(data?.pagination?.total) && <div className="users-count"><strong>{data.pagination.total}</strong><span>Bookings</span></div>}
       </header>
@@ -66,7 +63,6 @@ export default function BookingsPage() {
         </div>
       </form>
       {tripId && <p className="muted small">Showing one trip. <Link className="link" to={`/trips/${tripId}`}>Open the trip</Link></p>}
-      {notice && <p className="notice" role="status">{notice}</p>}
 
       <section aria-label="Booking list">
         {error ? <ErrorState message={error} onRetry={load} />
@@ -75,7 +71,7 @@ export default function BookingsPage() {
           : (
             <>
               <div className="table-wrap"><table className="table transport-table"><thead><tr>
-                <th>Trip</th><th>Passenger</th><th>Seat</th><th>Pickup → Drop-off</th><th>Fare</th><th>Status</th><th>Actions</th>
+                <th>Trip</th><th>Passenger</th><th>Seat</th><th>Pickup → Drop-off</th><th>Fare</th><th>Status</th>
               </tr></thead><tbody>
                 {data.bookings.map((booking) => (
                   <tr key={booking.id}>
@@ -91,9 +87,6 @@ export default function BookingsPage() {
                       <StatusBadge value={booking.status} />
                       {booking.status === "cancelled" && booking.cancellationReason && <span className="cell-sub">{booking.cancellationReason}</span>}
                     </td>
-                    <td>{booking.canCancel
-                      ? <button type="button" className="btn btn-secondary" onClick={() => { setCancelling(booking); setNotice(""); }}>Cancel</button>
-                      : <span className="muted small">—</span>}</td>
                   </tr>
                 ))}
               </tbody></table></div>
@@ -101,9 +94,6 @@ export default function BookingsPage() {
             </>
           )}
       </section>
-
-      {cancelling && <CancelBookingDialog booking={cancelling} api={api} onClose={() => setCancelling(null)}
-        onCancelled={(result) => { setCancelling(null); setNotice(result.message); load(); }} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-import Booking, { ACTIVE_BOOKING_STATUSES, canTransition, newTicketCode } from "../models/booking.model.js";
+import Booking, { ACTIVE_BOOKING_STATUSES, newTicketCode } from "../models/booking.model.js";
 import { signTicket, ticketWindow } from "../ticket.js";
 import User from "../../auth/models/user.model.js";
 import PassengerProfile from "../../passenger/models/passenger.model.js";
@@ -10,7 +10,7 @@ import Trip from "../../transport/models/trip.model.js";
 import { createError } from "../../../utils/app-error.js";
 import { toKarachiTime } from "../../transport/transport-time.js";
 
-// Booking engine (SRS 4.6, 4.7, 4.25, 4.29, 4.30).
+// Booking engine (SRS 4.6, 4.29). Admins view bookings (4.25).
 //
 // Guarantees:
 //   - A seat is taken and its booking created in one MongoDB transaction
@@ -20,14 +20,10 @@ import { toKarachiTime } from "../../transport/transport-time.js";
 //   - Unique partial indexes stop two active bookings on one seat and two
 //     active bookings by one passenger on one trip (REQ-048, REQ-197).
 //   - A repeated request key returns the original booking (REQ-196).
-//   - Cancelling changes status and returns the seat in one transaction, and
-//     only a "confirmed" booking can be cancelled, so a seat is released at
-//     most once (REQ-203, REQ-204, REQ-207).
 //
 // QR tickets (4.32) are shown while the booking can still board; the
 // waitlist (4.9) comes later, so a full trip answers "no seats available".
 
-const PASSENGER_CANCELLABLE_TRIP_STATUSES = ["scheduled"];
 // A ticket is shown only while it can still be scanned (4.32).
 const TICKET_TRIP_STATUSES = ["scheduled", "boarding"];
 
@@ -47,12 +43,6 @@ const DUPLICATE_INDEX = (error, name) =>
 // ---------- DTOs ----------
 
 const stopDto = (stop) => ({ id: idOf(stop.stop), stopName: stop.stopName, stopOrder: stop.stopOrder });
-
-// Whether the passenger may still cancel (REQ-051).
-export const isPassengerCancellable = (booking, trip, now = new Date()) =>
-  booking.status === "confirmed" &&
-  PASSENGER_CANCELLABLE_TRIP_STATUSES.includes(trip?.tripStatus) &&
-  (!trip?.departureAt || new Date(trip.departureAt) > now);
 
 // The signed QR ticket and its validity window (4.8, 4.32), only while the
 // booking can still board; otherwise no usable code is shown (REQ: 4.8 Alt A).
@@ -93,7 +83,6 @@ export const toPassengerBookingDto = (booking, now = new Date()) => {
     },
     vehicle: vehicle ? { typeLabel: vehicle.type, make: vehicle.make, model: vehicle.model, color: vehicle.color, plateNumber: vehicle.plateNumber } : null,
     driver: driver ? { fullName: driver.user.fullName } : null,
-    canCancel: isPassengerCancellable(booking, trip, now),
     ...passengerTicket(booking, trip, departureAt),
     checkedInAt: booking.checkedInAt || null,
     completedAt: booking.completedAt || null,
@@ -121,7 +110,6 @@ const toAdminBookingDto = (booking) => {
     passenger: passenger ? { id: idOf(passenger), fullName: passenger.fullName, phone: passenger.phone, email: passenger.email } : { id: idOf(booking.passenger) },
     route: { id: idOf(booking.route), routeName: booking.route?.routeName || null },
     trip: { id: idOf(booking.trip), tripStatus: trip?.tripStatus || null },
-    canCancel: booking.status === "confirmed" && trip?.tripStatus === "scheduled",
     cancelledAt: booking.cancelledAt,
     cancelledByRole: booking.cancelledByRole,
     cancellationReason: booking.cancellationReason,
@@ -371,64 +359,6 @@ export const listPassengerBookings = async (passengerId, { scope = "upcoming", p
     Booking.countDocuments(filter),
   ]);
   return { bookings: bookings.map((booking) => toPassengerBookingDto(booking, now)), pagination: pagination(page, limit, total) };
-};
-
-// ---------- Cancel (4.7, 4.25, 4.30) ----------
-
-const cancellationRefusal = (booking, trip, { role, now }) => {
-  if (booking.status === "cancelled") return "This booking is already cancelled.";
-  if (booking.status === "checked-in") return "You have already boarded with this booking, so it can no longer be cancelled.";
-  if (!canTransition(booking.status, "cancelled")) return `A ${booking.status} booking cannot be cancelled.`;
-  if (!trip || trip.tripStatus === "cancelled") return "This trip was cancelled.";
-  if (trip.tripStatus !== "scheduled") return "Boarding for this trip has started, so the booking can no longer be cancelled.";
-  if (role === "passenger" && new Date(trip.departureAt) <= now) return "This trip has already departed.";
-  return null;
-};
-
-// actor: { userId, role: "passenger" | "admin" }
-export const cancelBooking = async (bookingId, actor, reason = null, now = new Date()) => {
-  assertId(bookingId, "Booking");
-  const ownFilter = actor.role === "passenger" ? { passenger: actor.userId } : {};
-
-  await mongoose.connection.transaction(async (session) => {
-    const booking = await Booking.findOne({ _id: bookingId, ...ownFilter }).session(session);
-    if (!booking) throw createError("Booking not found.", 404);
-    const trip = await Trip.findById(booking.trip).session(session).lean();
-
-    const refusal = cancellationRefusal(booking, trip, { role: actor.role, now });
-    if (refusal) throw createError(refusal, 409, "BOOKING_NOT_CANCELLABLE");
-
-    // Status change and seat release together (REQ-207); the status filter
-    // makes a second cancel of the same booking a no-op (REQ-204).
-    const updated = await Booking.findOneAndUpdate(
-      { _id: booking._id, status: "confirmed", seatReleased: false },
-      {
-        $set: {
-          status: "cancelled",
-          cancelledAt: now,
-          cancelledBy: actor.userId,
-          cancelledByRole: actor.role,
-          cancellationReason: reason,
-          seatReleased: true,
-        },
-      },
-      { session, returnDocument: "after" }
-    );
-    if (!updated) throw createError("This booking was changed at the same time. Reload and try again.", 409, "BOOKING_NOT_CANCELLABLE");
-
-    const released = await Trip.updateOne(
-      { _id: booking.trip, tripStatus: "scheduled", $expr: { $lt: ["$availableSeats", "$totalSeats"] } },
-      { $inc: { availableSeats: 1 } },
-      { session }
-    );
-    if (released.modifiedCount !== 1) {
-      throw createError("The seat could not be released. The booking was not cancelled; please try again.", 409, "BOOKING_NOT_CANCELLABLE");
-    }
-  });
-
-  return actor.role === "passenger"
-    ? getPassengerBooking(actor.userId, bookingId, now)
-    : getAdminBooking(bookingId);
 };
 
 // REQ-206: cancelling a trip cancels its active bookings, inside the
