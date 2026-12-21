@@ -39,6 +39,16 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Saheli Safar Driver shares your location with your passengers and the operations team while a trip is in progress, also when the app is in the background.",
+          "locationWhenInUsePermission": "Saheli Safar Driver shares your location with your passengers while a trip is in progress.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
       ]
     ],
     "scheme": "saheli-driver"

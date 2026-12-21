@@ -21,7 +21,10 @@ const ensureStyles = () => {
     .saheli-route-map .leaflet-container { font-family: Inter_400Regular, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e5e3df; }
     .route-map-stop { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;
       border: 2px solid #fff; border-radius: 50%; background: ${PRIMARY}; color: #fff; font-size: 12px; font-weight: 700;
-      box-shadow: 0 2px 6px rgb(0 0 0 / 30%); }`;
+      box-shadow: 0 2px 6px rgb(0 0 0 / 30%); }
+    .route-map-vehicle { display: block; width: 30px; height: 30px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%;
+      background: #F97316; box-shadow: 0 0 0 6px rgb(249 115 22 / 28%), 0 2px 8px rgb(0 0 0 / 35%); }
+    .route-map-vehicle.is-stale { background: #9CA3AF; box-shadow: 0 0 0 6px rgb(156 163 175 / 30%), 0 2px 8px rgb(0 0 0 / 30%); }`;
   document.head.appendChild(style);
 };
 
@@ -31,6 +34,13 @@ const stopIcon = (number) => L.divIcon({
   iconSize: [28, 28],
   iconAnchor: [14, 14],
   tooltipAnchor: [0, -14],
+});
+
+const vehicleIcon = (stale) => L.divIcon({
+  className: "",
+  html: `<span class="route-map-vehicle${stale ? " is-stale" : ""}"></span>`,
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
 });
 
 const FitBounds = ({ points }) => {
@@ -53,7 +63,8 @@ const FitBounds = ({ points }) => {
   return null;
 };
 
-export default function RouteMap({ stops = [], path = [], height = 240 }) {
+// vehicle: { latitude, longitude, stale } to show the live position (4.10).
+export default function RouteMap({ stops = [], path = [], height = 240, vehicle = null }) {
   ensureStyles();
   const line = useMemo(() => (path.length >= 2 ? path : stops.map((stop) => [stop.longitude, stop.latitude]))
     .map(([lng, lat]) => [lat, lng]), [path, stops]);
@@ -76,6 +87,10 @@ export default function RouteMap({ stops = [], path = [], height = 240 }) {
           <Tooltip direction="top">{stop.stopOrder || index + 1}. {stop.stopName}</Tooltip>
         </Marker>
       ))}
+      {vehicle && Number.isFinite(vehicle.latitude) && Number.isFinite(vehicle.longitude) &&
+        <Marker position={[vehicle.latitude, vehicle.longitude]} icon={vehicleIcon(vehicle.stale)} keyboard={false} zIndexOffset={1000}>
+          <Tooltip direction="top">Vehicle</Tooltip>
+        </Marker>}
     </MapContainer>
   </div>;
 }

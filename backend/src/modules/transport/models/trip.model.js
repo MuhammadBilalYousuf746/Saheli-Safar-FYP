@@ -120,6 +120,26 @@ const tripSchema = new mongoose.Schema(
     startedAt: { type: Date, default: null },
     completedAt: { type: Date, default: null },
 
+    // Latest driver location while the trip is active (SRS 4.33); the full
+    // history is in TripLocation. Written only by the tracking service.
+    lastLocation: {
+      type: new mongoose.Schema({
+        latitude: { type: Number, required: true, min: -90, max: 90 },
+        longitude: { type: Number, required: true, min: -180, max: 180 },
+        accuracy: { type: Number, default: null },
+        speed: { type: Number, default: null },
+        heading: { type: Number, default: null },
+        recordedAt: { type: Date, required: true },
+        receivedAt: { type: Date, required: true },
+      }, { _id: false }),
+      default: null,
+    },
+    // Route-deviation state (4.34) and whether viewers were told the
+    // location went stale (4.33 REQ-226).
+    offRouteSince: { type: Date, default: null },
+    activeDeviationAlert: { type: mongoose.Schema.Types.ObjectId, ref: "DeviationAlert", default: null },
+    staleNotified: { type: Boolean, default: false },
+
     // Cancellation record (REQ-167, 4.25 "recorded reason").
     cancelledAt: { type: Date, default: null },
     cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

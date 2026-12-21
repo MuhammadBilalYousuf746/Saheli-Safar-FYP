@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LanguageProvider, useLanguage } from '../localization/LanguageProvider';
 import { DriverProvider, useDriver } from '../features/auth/context/DriverProvider';
 import { colors as c } from '../theme/colors';
+// Registers the background location task at app start (SRS 4.19 REQ-129).
+import '../features/trips/services/location-sharing';
 
 function Routes() {
   const { ready: languageReady } = useLanguage();

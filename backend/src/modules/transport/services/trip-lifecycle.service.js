@@ -8,6 +8,7 @@ import BoardingScan from "../../booking/models/boarding-scan.model.js";
 import { ticketCodeMatches, ticketWindow, verifyTicket } from "../../booking/ticket.js";
 import { createError } from "../../../utils/app-error.js";
 import { addMinutes, toKarachiTime } from "../transport-time.js";
+import { endTripTracking, publishTripStatus } from "../../tracking/tracking.service.js";
 
 // Driver trip operations: assigned trips, roster, QR check-in and the trip
 // lifecycle (SRS 4.16 – 4.18, 4.30, 4.31, 4.32).
@@ -187,6 +188,7 @@ export const startBoarding = async (userId, tripId, now = new Date()) => {
     { returnDocument: "after" }
   );
   if (!updated) throw stateChanged();
+  publishTripStatus(tripId, "boarding");
   return getDriverTrip(userId, tripId, now);
 };
 
@@ -302,6 +304,8 @@ export const startTrip = async (userId, tripId, now = new Date()) => {
     );
     noShows = result.modifiedCount;
   });
+  // Live GPS sharing starts now (4.17 Step 3).
+  publishTripStatus(tripId, "in-progress");
   return { ...(await getDriverTrip(userId, tripId, now)), noShows };
 };
 
@@ -331,5 +335,7 @@ export const completeTrip = async (userId, tripId, now = new Date()) => {
     );
     completedBookings = result.modifiedCount;
   });
+  // Live tracking stops and the trip's channel closes (REQ-132, REQ-228).
+  await endTripTracking(tripId, "completed", now);
   return { ...(await getDriverTrip(userId, tripId, now)), completedBookings };
 };

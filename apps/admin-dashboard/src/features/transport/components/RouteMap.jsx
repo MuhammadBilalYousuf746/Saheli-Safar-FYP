@@ -15,6 +15,15 @@ const stopIcon = (number, { selected = false, draft = false } = {}) => L.divIcon
   tooltipAnchor: [0, -14],
 });
 
+// Live vehicle marker (SRS 4.27): orange, grey when stale, red when off route.
+const vehicleIcon = ({ stale, offRoute, selected }) => L.divIcon({
+  className: "",
+  html: `<span class="route-map-vehicle${stale ? " is-stale" : ""}${offRoute ? " is-off-route" : ""}${selected ? " is-selected" : ""}"></span>`,
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
+  tooltipAnchor: [0, -13],
+});
+
 const ClickHandler = ({ onMapClick }) => {
   useMapEvents({
     click: (event) => onMapClick?.(Number(event.latlng.lat.toFixed(6)), Number(event.latlng.lng.toFixed(6))),
@@ -41,6 +50,8 @@ const FitBounds = ({ points, fitKey }) => {
  * - draftPath: line being drawn, shown dashed
  * - onMapClick(lat, lng): enables click-to-place
  * - onStopMove(index, lat, lng): makes stops draggable
+ * - vehicles: [{ id, latitude, longitude, label, stale, offRoute, selected }]
+ *   live positions; onVehicleClick(id) selects one
  */
 export default function RouteMap({
   stops = [],
@@ -53,6 +64,8 @@ export default function RouteMap({
   fitKey = "initial",
   height = 460,
   label = "Route map",
+  vehicles = [],
+  onVehicleClick,
 }) {
   const line = useMemo(() => path.map(([lng, lat]) => [lat, lng]), [path]);
   const draftLine = useMemo(() => (draftPath || []).map(([lng, lat]) => [lat, lng]), [draftPath]);
@@ -91,6 +104,18 @@ export default function RouteMap({
             keyboard={false}
           >
             <Tooltip direction="top">{index + 1}. {stop.stopName || "New stop"}</Tooltip>
+          </Marker>
+        ))}
+        {vehicles.map((vehicle) => (
+          <Marker
+            key={`vehicle-${vehicle.id}`}
+            position={[vehicle.latitude, vehicle.longitude]}
+            icon={vehicleIcon(vehicle)}
+            zIndexOffset={vehicle.selected ? 2000 : 1000}
+            eventHandlers={{ click: () => onVehicleClick?.(vehicle.id) }}
+            keyboard={false}
+          >
+            <Tooltip direction="top">{vehicle.label}</Tooltip>
           </Marker>
         ))}
       </MapContainer>

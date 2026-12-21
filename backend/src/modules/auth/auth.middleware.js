@@ -218,3 +218,25 @@ export const requireAdminManagerOrSelf = (paramName = "userId") =>
       return next(error);
     }
   };
+
+// Same checks as requireAuth, for connections that are not HTTP requests
+// (Socket.io real-time channels, SRS 4.33 REQ-224). Returns the trusted user
+// or null; never throws for a bad token.
+export const authenticateAccessToken = async (token, roles = []) => {
+  if (typeof token !== "string" || !token) return null;
+  let payload;
+  try {
+    payload = verifyAccessToken(token);
+  } catch {
+    return null;
+  }
+  if (roles.length > 0 && !roles.includes(payload.role)) return null;
+  const user = await User.findById(payload.userId).select("_id role status permissions authVersion");
+  if (!user || user.role !== payload.role || user.status !== "active") return null;
+  if ((user.authVersion || 0) !== payload.authVersion) return null;
+  return {
+    id: user._id.toString(),
+    role: user.role,
+    permissions: Array.isArray(user.permissions) ? user.permissions : [],
+  };
+};

@@ -14,6 +14,7 @@ import {
   toKarachiTime,
 } from "../transport-time.js";
 import { cancelTripBookings, highestBookedSeat } from "../../booking/services/booking.service.js";
+import { endTripTracking } from "../../tracking/tracking.service.js";
 
 // Scheduled trips, driver/vehicle assignment and cancellation
 // (SRS 4.24 Steps 2-4, REQ-162 – REQ-167, 4.31).
@@ -489,6 +490,8 @@ export const cancelTrip = async (tripId, adminId, reason) => {
     }
     return cancelTripBookings(trip._id, { adminId, reason, now }, session);
   });
+  // Live tracking stops and the trip's channel closes (REQ-228).
+  await endTripTracking(tripId, "cancelled", now);
   // Passenger notification of the cancellation (REQ-213) comes with notifications.
   return { trip: await getTrip(tripId), cancelledBookings };
 };

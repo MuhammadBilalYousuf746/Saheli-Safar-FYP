@@ -121,6 +121,10 @@ export default function BookingDetailScreen() {
       <DetailRow icon="steering-wheel" label="Driver" value={booking.driver?.fullName || "To be assigned"} last />
     </View>
 
+    {["confirmed", "checked-in"].includes(booking.status) && ["boarding", "in-progress"].includes(booking.trip.tripStatus) && booking.trip.id &&
+      <PrimaryButton label={booking.trip.tripStatus === "in-progress" ? "Track trip live" : "Track trip"} icon="map-pin"
+        onPress={() => router.push({ pathname: "/(passenger)/track/[tripId]", params: { tripId: booking.trip.id, bookingId: booking.id } })} />}
+
     {booking.ticket && <QrTicket value={booking.ticket} seatNumber={booking.seatNumber}
       validText={booking.ticketValidFrom && booking.ticketValidUntil ? `Valid ${formatClock(booking.ticketValidFrom)} – ${formatClock(booking.ticketValidUntil)}` : ""} />}
 

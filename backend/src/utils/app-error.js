@@ -28,6 +28,9 @@ export const PUBLIC_ERROR_CODES = new Set([
   "TICKET_WRONG_TRIP",
   "TICKET_EXPIRED",
   "ALREADY_CHECKED_IN",
+  // Live tracking (SRS 4.10, 4.19)
+  "TRACKING_FORBIDDEN",
+  "TRIP_NOT_ACTIVE",
 ]);
 
 // `data` is a small object of non-sensitive values the client may use, such

@@ -143,6 +143,8 @@ export const AuthProvider = ({ children }) => {
       login,
       logout,
       request,
+      // For the live-tracking socket (Socket.io authenticates on connect).
+      accessToken: token,
     }),
     [admin, token, isRestoring, restoreError, retryRestore, isExplicitLogout, completeLogout, loginWelcome, consumeLoginWelcome, login, logout, request]
   );

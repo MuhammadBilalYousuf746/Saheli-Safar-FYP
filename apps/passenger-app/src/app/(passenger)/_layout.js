@@ -15,6 +15,7 @@ export default function PassengerLayout() {
       <Stack.Screen name="trip/[tripId]" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="book/[tripId]" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="booking/[bookingId]" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="track/[tripId]" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="bookings" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="identity-verification" />

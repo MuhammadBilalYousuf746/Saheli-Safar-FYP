@@ -1,11 +1,17 @@
 import Notification from "../models/admin-notification.model.js";
 import { createError } from "../../../utils/app-error.js";
 
-export const notificationScope = admin => ({ type: { $in: ["driver_verification",
+// Route-deviation alerts (SRS 4.34 REQ-232) go to every administrator.
+export const notificationScope = admin => ({ type: { $in: ["driver_verification", "route_deviation",
   ...(admin.permissions?.includes("manageAdmins") && admin.permissions.includes("verifyPassengers") ? ["passenger_identity"] : []),
 ] } });
 
 export const notificationDto = (event, adminId) => {
+  if (event.type === "route_deviation") {
+    return { id: event._id, title: "Route deviation alert", message: "A trip has left its assigned route.",
+      destination: `/live-trips?trip=${event.entity}`, createdAt: event.createdAt,
+      read: event.readBy.some(id => String(id) === String(adminId)) };
+  }
   const passenger = event.type === "passenger_identity";
   return { id: event._id, title: passenger ? (event.resubmission ? "Identity verification resubmitted" : "New identity submission") : "New driver verification request",
     message: passenger ? "A passenger identity submission is ready for review." : "A driver application is ready for review.",

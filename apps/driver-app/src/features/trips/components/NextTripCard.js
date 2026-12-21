@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Copy } from '../../../components/SkyUI';
 import { useLanguage } from '../../../localization/LanguageProvider';
 import { colors as c } from '../../../theme/colors';
 import { listTrips } from '../services/trips.api';
+import { startSharing } from '../services/location-sharing';
 import { TripCard, useDriverQuery } from './TripUI';
 
 // Home: the driver's next assigned trip (SRS 4.16).
 export default function NextTripCard({ approved }) {
   const { t } = useLanguage();
   const { data: trips, loading, error } = useDriverQuery(() => (approved ? listTrips('upcoming') : Promise.resolve([])), [approved]);
+  // After the app restarts mid-trip, resume sharing (REQ-134).
+  const liveId = trips?.find((trip) => trip.tripStatus === 'in-progress')?.id;
+  useEffect(() => { if (liveId) startSharing(liveId); }, [liveId]);
 
   if (!approved) return <Card><Copy small muted>{t('notApprovedTrips')}</Copy></Card>;
   if (!trips && loading) return <Card><ActivityIndicator color={c.primary} /></Card>;

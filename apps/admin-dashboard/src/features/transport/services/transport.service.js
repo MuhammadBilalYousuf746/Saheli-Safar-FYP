@@ -34,6 +34,12 @@ export const useTransportApi = () => {
     // Bookings (SRS 4.25)
     listBookings: (query) => request("/admin/bookings", { query }),
     cancelBooking: (bookingId, reason) => request(`/admin/bookings/${bookingId}/cancel`, { method: "POST", body: { reason } }),
+
+    // Live tracking (SRS 4.27, 4.34)
+    listActiveTrips: () => request("/admin/tracking/active"),
+    getTracking: (tripId) => request(`/admin/tracking/trips/${tripId}`),
+    listDeviationAlerts: (query) => request("/admin/tracking/alerts", { query }),
+    acknowledgeAlert: (alertId) => request(`/admin/tracking/alerts/${alertId}/acknowledge`, { method: "POST" }),
   }), [request]);
 };
 

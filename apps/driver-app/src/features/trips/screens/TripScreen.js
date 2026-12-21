@@ -7,6 +7,8 @@ import { colors as c } from '../../../theme/colors';
 import { checkIn, completeTrip, formatClock, formatTripDate, getTrip, startBoarding, startTrip, tripErrorKey } from '../services/trips.api';
 import { StatusPill, useDriverQuery } from '../components/TripUI';
 import RouteMap from '../components/RouteMap';
+import LocationSharingCard, { useSharingState } from '../components/LocationSharingCard';
+import { getSharingState, startSharing, stopSharing } from '../services/location-sharing';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/trips'));
 
@@ -32,6 +34,17 @@ export default function TripScreen() {
     if (untilOpen !== null && untilOpen > 0 && untilOpen < 30000) timers.push(setTimeout(reload, untilOpen));
     return () => { clearInterval(timers[0]); if (timers[1]) clearTimeout(timers[1]); };
   }, [waitingForBoarding, trip?.boardingOpensAt, reload]);
+
+  // GPS sharing runs while the trip is in progress (4.17 Step 3, 4.19) and
+  // stops when it completes or is cancelled (REQ-132).
+  const sharing = useSharingState();
+  const tripStatus = trip?.tripStatus;
+  const tripKey = trip?.id;
+  useEffect(() => {
+    if (!tripKey) return;
+    if (tripStatus === 'in-progress') startSharing(tripKey);
+    else if (['completed', 'cancelled'].includes(tripStatus) && getSharingState().tripId === tripKey) stopSharing();
+  }, [tripKey, tripStatus]);
 
   const message = (err) => (tripErrorKey(err) ? t(tripErrorKey(err)) : err.message);
 
@@ -98,6 +111,8 @@ export default function TripScreen() {
       {confirming === 'complete' && confirmBox('completeTripConfirm', t('completeTrip'), () => run('complete', () => completeTrip(trip.id), 'tripCompleted'))}
     </View>
 
+    {trip.tripStatus === 'in-progress' && <View style={{ marginTop: 16 }}><LocationSharingCard tripId={trip.id} sharing={sharing} /></View>}
+
     {/* Roster (4.17) */}
     <Section>{t('passengers')} · {counts.total}</Section>
     {counts.total > 0 && <Row style={{ gap: 16, marginBottom: 10, flexWrap: 'wrap' }}>
@@ -131,7 +146,8 @@ export default function TripScreen() {
     {/* Stops (4.17) */}
     <Section>{t('stops')}</Section>
     {trip.mapStops.length > 0 && <View style={{ marginBottom: 12 }}>
-      <RouteMap stops={trip.mapStops} path={trip.path} height={260} />
+      <RouteMap stops={trip.mapStops} path={trip.path} height={260}
+        vehicle={trip.tripStatus === 'in-progress' && sharing.tripId === trip.id && sharing.lastFix ? { latitude: sharing.lastFix.latitude, longitude: sharing.lastFix.longitude, stale: false } : null} />
     </View>}
     <Card style={{ paddingVertical: 6 }}>
       {trip.stops.map((stop, index) => <Row key={stop.id} style={{ paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderColor: c.border }}>
